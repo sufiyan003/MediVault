@@ -19,5 +19,13 @@ class PatientResponse(BaseModel):
     gender: Optional[str] = None
     created_at: datetime
 
+class PatientLogin(BaseModel):
+    cnic: str
+    pin: str
+
+class TokenResponse(BaseModel):
+    access_token: str
+    token_type: str = "bearer"    
+
     class Config:
         from_attributes = True

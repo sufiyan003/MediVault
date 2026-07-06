@@ -4,7 +4,7 @@ from sqlalchemy.orm import Session
 from database import engine, Base, get_db
 import models
 import schemas
-from auth_utils import hash_pin
+from auth_utils import hash_pin, verify_pin, create_access_token
 
 Base.metadata.create_all(bind=engine)
 
@@ -38,3 +38,12 @@ def register_patient(patient: schemas.PatientRegister, db: Session = Depends(get
     db.commit()
     db.refresh(new_patient)
     return new_patient
+
+@app.post("/login", response_model=schemas.TokenResponse)
+def login_patient(credentials: schemas.PatientLogin, db: Session = Depends(get_db)):
+    patient = db.query(models.Patient).filter(models.Patient.cnic == credentials.cnic).first()
+    if not patient or not verify_pin(credentials.pin, patient.pin_hash):
+        raise HTTPException(status_code=401, detail="Invalid CNIC or PIN")
+
+    token = create_access_token(data={"sub": str(patient.id), "cnic": patient.cnic})
+    return {"access_token": token, "token_type": "bearer"}
