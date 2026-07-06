@@ -46,5 +46,19 @@ class HealthLogResponse(BaseModel):
     notes: Optional[str] = None
     created_at: datetime    
 
+class MedicalReportResponse(BaseModel):
+    id: int
+    patient_id: int
+    file_url: str
+    original_filename: str
+    ocr_raw_text: Optional[str] = None
+    ocr_status: str
+    extracted_value: Optional[str] = None
+    extracted_unit: Optional[str] = None
+    parameter_name: Optional[str] = None
+    recorded_date: Optional[str] = None
+    is_verified: int
+    created_at: datetime    
+
     class Config:
         from_attributes = True

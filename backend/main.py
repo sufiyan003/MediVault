@@ -1,4 +1,5 @@
-from fastapi import FastAPI, Depends, HTTPException
+from fastapi import FastAPI, Depends, HTTPException, UploadFile, File
+from storage_utils import upload_file_to_storage
 from sqlalchemy import text
 from sqlalchemy.orm import Session
 from database import engine, Base, get_db
@@ -110,3 +111,32 @@ def delete_health_log(
     db.delete(existing)
     db.commit()
     return {"detail": "Health log deleted"}
+
+ALLOWED_TYPES = {"application/pdf", "image/jpeg", "image/png", "image/jpg"}
+MAX_FILE_SIZE = 10 * 1024 * 1024  # 10 MB, matches our Supabase bucket limit
+
+@app.post("/reports/upload", response_model=schemas.MedicalReportResponse)
+async def upload_report(
+    file: UploadFile = File(...),
+    db: Session = Depends(get_db),
+    current_patient: models.Patient = Depends(get_current_patient),
+):
+    if file.content_type not in ALLOWED_TYPES:
+        raise HTTPException(status_code=400, detail="File type not allowed. Use PDF, JPG, or PNG.")
+
+    file_bytes = await file.read()
+    if len(file_bytes) > MAX_FILE_SIZE:
+        raise HTTPException(status_code=400, detail="File too large. Max size is 10MB.")
+
+    file_url = upload_file_to_storage(file_bytes, file.filename, file.content_type)
+
+    new_report = models.MedicalReport(
+        patient_id=current_patient.id,
+        file_url=file_url,
+        original_filename=file.filename,
+        ocr_status="pending",
+    )
+    db.add(new_report)
+    db.commit()
+    db.refresh(new_report)
+    return new_report

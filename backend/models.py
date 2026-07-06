@@ -31,3 +31,23 @@ class HealthLog(Base):
 
     notes = Column(Text, nullable=True)
     created_at = Column(DateTime(timezone=True), server_default=func.now())
+
+class MedicalReport(Base):
+    __tablename__ = "medical_reports"
+
+    id = Column(Integer, primary_key=True, index=True)
+    patient_id = Column(Integer, ForeignKey("patients.id"), nullable=False, index=True)
+    file_url = Column(String(500), nullable=False)
+    original_filename = Column(String(255), nullable=False)
+
+    ocr_raw_text = Column(Text, nullable=True)          # raw text Vision API extracted
+    ocr_status = Column(String(20), default="pending")  # pending, processed, failed
+
+    # Extracted + patient-verified structured values (kept simple for MVP)
+    extracted_value = Column(String(50), nullable=True)   # e.g. "120"
+    extracted_unit = Column(String(20), nullable=True)    # e.g. "mg/dL"
+    parameter_name = Column(String(50), nullable=True)    # e.g. "Blood Glucose"
+    recorded_date = Column(String(10), nullable=True)      # YYYY-MM-DD, patient-set or from report
+
+    is_verified = Column(Integer, default=0)  # 0 = not yet reviewed by patient, 1 = confirmed
+    created_at = Column(DateTime(timezone=True), server_default=func.now())
