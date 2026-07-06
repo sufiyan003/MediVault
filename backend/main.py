@@ -50,3 +50,63 @@ def login_patient(credentials: schemas.PatientLogin, db: Session = Depends(get_d
 @app.get("/me", response_model=schemas.PatientResponse)
 def read_current_patient(current_patient: models.Patient = Depends(get_current_patient)):
     return current_patient
+
+from typing import List
+
+@app.post("/health-logs", response_model=schemas.HealthLogResponse)
+def create_health_log(
+    log: schemas.HealthLogCreate,
+    db: Session = Depends(get_db),
+    current_patient: models.Patient = Depends(get_current_patient),
+):
+    new_log = models.HealthLog(patient_id=current_patient.id, **log.dict())
+    db.add(new_log)
+    db.commit()
+    db.refresh(new_log)
+    return new_log
+
+@app.get("/health-logs", response_model=List[schemas.HealthLogResponse])
+def get_health_logs(
+    db: Session = Depends(get_db),
+    current_patient: models.Patient = Depends(get_current_patient),
+):
+    return db.query(models.HealthLog).filter(
+        models.HealthLog.patient_id == current_patient.id
+    ).order_by(models.HealthLog.created_at.desc()).all()
+
+@app.put("/health-logs/{log_id}", response_model=schemas.HealthLogResponse)
+def update_health_log(
+    log_id: int,
+    log: schemas.HealthLogCreate,
+    db: Session = Depends(get_db),
+    current_patient: models.Patient = Depends(get_current_patient),
+):
+    existing = db.query(models.HealthLog).filter(
+        models.HealthLog.id == log_id,
+        models.HealthLog.patient_id == current_patient.id,
+    ).first()
+    if not existing:
+        raise HTTPException(status_code=404, detail="Health log not found")
+
+    for key, value in log.dict().items():
+        setattr(existing, key, value)
+    db.commit()
+    db.refresh(existing)
+    return existing
+
+@app.delete("/health-logs/{log_id}")
+def delete_health_log(
+    log_id: int,
+    db: Session = Depends(get_db),
+    current_patient: models.Patient = Depends(get_current_patient),
+):
+    existing = db.query(models.HealthLog).filter(
+        models.HealthLog.id == log_id,
+        models.HealthLog.patient_id == current_patient.id,
+    ).first()
+    if not existing:
+        raise HTTPException(status_code=404, detail="Health log not found")
+
+    db.delete(existing)
+    db.commit()
+    return {"detail": "Health log deleted"}

@@ -27,5 +27,24 @@ class TokenResponse(BaseModel):
     access_token: str
     token_type: str = "bearer"    
 
+class HealthLogCreate(BaseModel):
+    log_type: str = Field(..., pattern="^(medication|appointment)$")
+    medicine_name: Optional[str] = None
+    dosage: Optional[str] = None
+    doctor_name: Optional[str] = None
+    appointment_date: Optional[str] = None
+    notes: Optional[str] = None
+
+class HealthLogResponse(BaseModel):
+    id: int
+    patient_id: int
+    log_type: str
+    medicine_name: Optional[str] = None
+    dosage: Optional[str] = None
+    doctor_name: Optional[str] = None
+    appointment_date: Optional[str] = None
+    notes: Optional[str] = None
+    created_at: datetime    
+
     class Config:
         from_attributes = True
