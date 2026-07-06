@@ -1,0 +1,23 @@
+from pydantic import BaseModel, Field
+from datetime import datetime
+from typing import Optional
+
+class PatientRegister(BaseModel):
+    cnic: str = Field(..., min_length=13, max_length=15, description="13-digit CNIC, no dashes")
+    full_name: str = Field(..., min_length=2, max_length=100)
+    pin: str = Field(..., min_length=4, max_length=6, description="4-6 digit PIN")
+    phone_number: Optional[str] = None
+    date_of_birth: Optional[str] = None
+    gender: Optional[str] = None
+
+class PatientResponse(BaseModel):
+    id: int
+    cnic: str
+    full_name: str
+    phone_number: Optional[str] = None
+    date_of_birth: Optional[str] = None
+    gender: Optional[str] = None
+    created_at: datetime
+
+    class Config:
+        from_attributes = True
