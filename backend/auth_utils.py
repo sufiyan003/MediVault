@@ -1,13 +1,19 @@
 import os
 from datetime import datetime, timedelta
-from jose import jwt
+from jose import jwt, JWTError
 from passlib.context import CryptContext
+from fastapi import Depends, HTTPException, status
+from fastapi.security import HTTPBearer, HTTPAuthorizationCredentials
+from sqlalchemy.orm import Session
+from database import get_db
 
 pwd_context = CryptContext(schemes=["bcrypt"], deprecated="auto")
 
 SECRET_KEY = os.getenv("JWT_SECRET_KEY")
 ALGORITHM = "HS256"
 ACCESS_TOKEN_EXPIRE_MINUTES = 60 * 24 * 7  # 7 days, generous for demo/testing
+
+oauth2_scheme = HTTPBearer()
 
 def hash_pin(pin: str) -> str:
     return pwd_context.hash(pin)
@@ -23,3 +29,25 @@ def create_access_token(data: dict) -> str:
 
 def decode_access_token(token: str) -> dict:
     return jwt.decode(token, SECRET_KEY, algorithms=[ALGORITHM])
+
+def get_current_patient(credentials: HTTPAuthorizationCredentials = Depends(oauth2_scheme), db: Session = Depends(get_db)):
+    token = credentials.credentials
+    from models import Patient  # imported here to avoid circular import
+
+    credentials_exception = HTTPException(
+        status_code=status.HTTP_401_UNAUTHORIZED,
+        detail="Could not validate credentials",
+        headers={"WWW-Authenticate": "Bearer"},
+    )
+    try:
+        payload = decode_access_token(token)
+        patient_id: str = payload.get("sub")
+        if patient_id is None:
+            raise credentials_exception
+    except JWTError:
+        raise credentials_exception
+
+    patient = db.query(Patient).filter(Patient.id == int(patient_id)).first()
+    if patient is None:
+        raise credentials_exception
+    return patient

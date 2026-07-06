@@ -4,8 +4,7 @@ from sqlalchemy.orm import Session
 from database import engine, Base, get_db
 import models
 import schemas
-from auth_utils import hash_pin, verify_pin, create_access_token
-
+from auth_utils import hash_pin, verify_pin, create_access_token, get_current_patient
 Base.metadata.create_all(bind=engine)
 
 app = FastAPI(title="MediVault API")
@@ -47,3 +46,7 @@ def login_patient(credentials: schemas.PatientLogin, db: Session = Depends(get_d
 
     token = create_access_token(data={"sub": str(patient.id), "cnic": patient.cnic})
     return {"access_token": token, "token_type": "bearer"}
+
+@app.get("/me", response_model=schemas.PatientResponse)
+def read_current_patient(current_patient: models.Patient = Depends(get_current_patient)):
+    return current_patient
