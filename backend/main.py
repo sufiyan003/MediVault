@@ -8,9 +8,18 @@ import schemas
 from auth_utils import hash_pin, verify_pin, create_access_token, get_current_patient
 from ocr_utils import extract_text_from_file
 from collections import defaultdict
-Base.metadata.create_all(bind=engine)
+from fastapi.middleware.cors import CORSMiddleware
 
 app = FastAPI(title="MediVault API")
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=["*"],  # relaxed for development; fine for our 7-day MVP scope
+    allow_credentials=True,
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
+
+Base.metadata.create_all(bind=engine)
 
 @app.get("/")
 def read_root():
