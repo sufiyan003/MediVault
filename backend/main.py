@@ -6,6 +6,7 @@ from database import engine, Base, get_db
 import models
 import schemas
 from auth_utils import hash_pin, verify_pin, create_access_token, get_current_patient
+from ocr_utils import extract_text_from_file
 Base.metadata.create_all(bind=engine)
 
 app = FastAPI(title="MediVault API")
@@ -140,3 +141,38 @@ async def upload_report(
     db.commit()
     db.refresh(new_report)
     return new_report
+
+@app.post("/reports/{report_id}/process-ocr", response_model=schemas.MedicalReportResponse)
+def process_report_ocr(
+    report_id: int,
+    db: Session = Depends(get_db),
+    current_patient: models.Patient = Depends(get_current_patient),
+):
+    report = db.query(models.MedicalReport).filter(
+        models.MedicalReport.id == report_id,
+        models.MedicalReport.patient_id == current_patient.id,
+    ).first()
+    if not report:
+        raise HTTPException(status_code=404, detail="Report not found")
+
+    # Determine content type from the original filename extension
+    ext = report.original_filename.split(".")[-1].lower()
+    content_type_map = {
+        "pdf": "application/pdf",
+        "png": "image/png",
+        "jpg": "image/jpeg",
+        "jpeg": "image/jpeg",
+    }
+    content_type = content_type_map.get(ext, "image/jpeg")
+
+    try:
+        raw_text = extract_text_from_file(report.file_url, content_type)
+        report.ocr_raw_text = raw_text
+        report.ocr_status = "processed"
+    except Exception as e:
+        report.ocr_status = "failed"
+        report.ocr_raw_text = f"OCR failed: {str(e)}"
+
+    db.commit()
+    db.refresh(report)
+    return report
