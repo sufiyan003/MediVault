@@ -176,3 +176,27 @@ def process_report_ocr(
     db.commit()
     db.refresh(report)
     return report
+
+@app.put("/reports/{report_id}/verify", response_model=schemas.MedicalReportResponse)
+def verify_report(
+    report_id: int,
+    data: schemas.ReportVerify,
+    db: Session = Depends(get_db),
+    current_patient: models.Patient = Depends(get_current_patient),
+):
+    report = db.query(models.MedicalReport).filter(
+        models.MedicalReport.id == report_id,
+        models.MedicalReport.patient_id == current_patient.id,
+    ).first()
+    if not report:
+        raise HTTPException(status_code=404, detail="Report not found")
+
+    report.parameter_name = data.parameter_name
+    report.extracted_value = data.extracted_value
+    report.extracted_unit = data.extracted_unit
+    report.recorded_date = data.recorded_date
+    report.is_verified = 1
+
+    db.commit()
+    db.refresh(report)
+    return report

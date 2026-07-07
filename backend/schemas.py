@@ -60,5 +60,11 @@ class MedicalReportResponse(BaseModel):
     is_verified: int
     created_at: datetime    
 
+class ReportVerify(BaseModel):
+    parameter_name: str = Field(..., min_length=1, max_length=50, description="e.g. Blood Glucose, Blood Pressure, Cholesterol")
+    extracted_value: str = Field(..., min_length=1, max_length=50)
+    extracted_unit: Optional[str] = None
+    recorded_date: str = Field(..., description="YYYY-MM-DD")
+
     class Config:
         from_attributes = True
