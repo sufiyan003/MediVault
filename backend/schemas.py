@@ -1,6 +1,6 @@
 from pydantic import BaseModel, Field
 from datetime import datetime
-from typing import Optional
+from typing import Optional, List
 
 class PatientRegister(BaseModel):
     cnic: str = Field(..., min_length=13, max_length=15, description="13-digit CNIC, no dashes")
@@ -65,6 +65,16 @@ class ReportVerify(BaseModel):
     extracted_value: str = Field(..., min_length=1, max_length=50)
     extracted_unit: Optional[str] = None
     recorded_date: str = Field(..., description="YYYY-MM-DD")
+
+class TrendPoint(BaseModel):
+    value: str
+    unit: Optional[str] = None
+    recorded_date: str
+    report_id: int
+
+class TrendGroup(BaseModel):
+    parameter_name: str
+    data_points: List[TrendPoint]
 
     class Config:
         from_attributes = True

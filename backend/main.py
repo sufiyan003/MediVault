@@ -7,6 +7,7 @@ import models
 import schemas
 from auth_utils import hash_pin, verify_pin, create_access_token, get_current_patient
 from ocr_utils import extract_text_from_file
+from collections import defaultdict
 Base.metadata.create_all(bind=engine)
 
 app = FastAPI(title="MediVault API")
@@ -200,3 +201,29 @@ def verify_report(
     db.commit()
     db.refresh(report)
     return report
+
+@app.get("/health-trends", response_model=List[schemas.TrendGroup])
+def get_health_trends(
+    db: Session = Depends(get_db),
+    current_patient: models.Patient = Depends(get_current_patient),
+):
+    verified_reports = db.query(models.MedicalReport).filter(
+        models.MedicalReport.patient_id == current_patient.id,
+        models.MedicalReport.is_verified == 1,
+    ).order_by(models.MedicalReport.recorded_date.asc()).all()
+
+    grouped = defaultdict(list)
+    for report in verified_reports:
+        grouped[report.parameter_name].append(
+            schemas.TrendPoint(
+                value=report.extracted_value,
+                unit=report.extracted_unit,
+                recorded_date=report.recorded_date,
+                report_id=report.id,
+            )
+        )
+
+    return [
+        schemas.TrendGroup(parameter_name=name, data_points=points)
+        for name, points in grouped.items()
+    ]
