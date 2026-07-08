@@ -89,5 +89,13 @@ class DoctorSessionResponse(BaseModel):
     patient_name: str
     expires_in_minutes: int
 
+class DoctorPatientView(BaseModel):
+    patient_name: str
+    cnic: str
+    date_of_birth: Optional[str] = None
+    gender: Optional[str] = None
+    health_logs: List[HealthLogResponse]
+    health_trends: List[TrendGroup]
+
     class Config:
         from_attributes = True

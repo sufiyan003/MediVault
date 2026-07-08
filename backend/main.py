@@ -5,7 +5,7 @@ from sqlalchemy.orm import Session
 from database import engine, Base, get_db
 import models
 import schemas
-from auth_utils import hash_pin, verify_pin, create_access_token, get_current_patient
+from auth_utils import hash_pin, verify_pin, create_access_token, get_current_patient, get_current_doctor_session
 from ocr_utils import extract_text_from_file
 from collections import defaultdict
 from fastapi.middleware.cors import CORSMiddleware
@@ -303,4 +303,42 @@ def doctor_login(data: schemas.DoctorLoginRequest, db: Session = Depends(get_db)
         "session_token": session_token,
         "patient_name": patient.full_name,
         "expires_in_minutes": DOCTOR_SESSION_MINUTES,
+    }
+
+@app.get("/doctor-access/patient-data", response_model=schemas.DoctorPatientView)
+def get_patient_data_for_doctor(
+    db: Session = Depends(get_db),
+    patient: models.Patient = Depends(get_current_doctor_session),
+):
+    logs = db.query(models.HealthLog).filter(
+        models.HealthLog.patient_id == patient.id
+    ).order_by(models.HealthLog.created_at.desc()).all()
+
+    verified_reports = db.query(models.MedicalReport).filter(
+        models.MedicalReport.patient_id == patient.id,
+        models.MedicalReport.is_verified == 1,
+    ).order_by(models.MedicalReport.recorded_date.asc()).all()
+
+    grouped = defaultdict(list)
+    for report in verified_reports:
+        grouped[report.parameter_name].append(
+            schemas.TrendPoint(
+                value=report.extracted_value,
+                unit=report.extracted_unit,
+                recorded_date=report.recorded_date,
+                report_id=report.id,
+            )
+        )
+    trends = [
+        schemas.TrendGroup(parameter_name=name, data_points=points)
+        for name, points in grouped.items()
+    ]
+
+    return {
+        "patient_name": patient.full_name,
+        "cnic": patient.cnic,
+        "date_of_birth": patient.date_of_birth,
+        "gender": patient.gender,
+        "health_logs": logs,
+        "health_trends": trends,
     }

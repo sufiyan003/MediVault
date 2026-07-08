@@ -51,3 +51,27 @@ def get_current_patient(credentials: HTTPAuthorizationCredentials = Depends(oaut
     if patient is None:
         raise credentials_exception
     return patient
+
+def get_current_doctor_session(credentials: HTTPAuthorizationCredentials = Depends(oauth2_scheme), db: Session = Depends(get_db)):
+    from models import Patient
+
+    token = credentials.credentials
+    credentials_exception = HTTPException(
+        status_code=status.HTTP_401_UNAUTHORIZED,
+        detail="Invalid or expired doctor session",
+        headers={"WWW-Authenticate": "Bearer"},
+    )
+    try:
+        payload = decode_access_token(token)
+        if payload.get("type") != "doctor_session":
+            raise credentials_exception
+        patient_id: str = payload.get("sub")
+        if patient_id is None:
+            raise credentials_exception
+    except JWTError:
+        raise credentials_exception
+
+    patient = db.query(Patient).filter(Patient.id == int(patient_id)).first()
+    if patient is None:
+        raise credentials_exception
+    return patient
