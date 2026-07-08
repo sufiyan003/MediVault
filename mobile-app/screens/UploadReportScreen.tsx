@@ -7,6 +7,7 @@ import {
   Alert,
   ActivityIndicator,
   ScrollView,
+  TextInput,
   Image,
 } from 'react-native';
 import * as ImagePicker from 'expo-image-picker';
@@ -20,6 +21,12 @@ export default function UploadReportScreen() {
   const [processingOcr, setProcessingOcr] = useState(false);
   const [reportId, setReportId] = useState<number | null>(null);
   const [ocrText, setOcrText] = useState<string | null>(null);
+  const [parameterName, setParameterName] = useState('');
+  const [extractedValue, setExtractedValue] = useState('');
+  const [extractedUnit, setExtractedUnit] = useState('');
+  const [recordedDate, setRecordedDate] = useState('');
+  const [verifying, setVerifying] = useState(false);
+  const [verified, setVerified] = useState(false);
 
   const pickImage = async () => {
     const permission = await ImagePicker.requestMediaLibraryPermissionsAsync();
@@ -79,9 +86,14 @@ export default function UploadReportScreen() {
   };
 
   const resetUploadState = () => {
-    setReportId(null);
-    setOcrText(null);
-  };
+  setReportId(null);
+  setOcrText(null);
+  setParameterName('');
+  setExtractedValue('');
+  setExtractedUnit('');
+  setRecordedDate('');
+  setVerified(false);
+};
 
   const handleUpload = async () => {
     if (!selectedFile) {
@@ -121,6 +133,32 @@ export default function UploadReportScreen() {
       setProcessingOcr(false);
     }
   };
+
+  const handleVerify = async () => {
+  if (!parameterName || !extractedValue || !recordedDate) {
+    Alert.alert('Missing fields', 'Please fill in parameter name, value, and date.');
+    return;
+  }
+  setVerifying(true);
+  try {
+    await api.put(`/reports/${reportId}/verify`, {
+      parameter_name: parameterName,
+      extracted_value: extractedValue,
+      extracted_unit: extractedUnit,
+      recorded_date: recordedDate,
+    });
+    setVerified(true);
+    Alert.alert('Saved', 'Report verified and added to your health trends.');
+  } catch (error: any) {
+      console.log('UPLOAD ERROR:', JSON.stringify(error, null, 2));
+      Alert.alert(
+        'Upload Failed',
+        error.response?.data?.detail || error.message || 'Something went wrong.'
+      );
+    } finally {
+    setVerifying(false);
+  }
+};
 
   return (
     <ScrollView style={styles.container} contentContainerStyle={{ padding: 20 }}>
@@ -167,9 +205,58 @@ export default function UploadReportScreen() {
         <View style={styles.resultBox}>
           <Text style={styles.resultTitle}>Extracted Text (Raw)</Text>
           <Text style={styles.resultText}>{ocrText || '(No text detected)'}</Text>
-          <Text style={styles.nextStepHint}>
-            ✅ Report ID: {reportId} — verification form coming next
+        </View>
+      )}
+
+      {ocrText !== null && !verified && (
+        <View style={styles.verifyBox}>
+          <Text style={styles.resultTitle}>Confirm the Health Value</Text>
+          <Text style={styles.verifyHint}>
+            Review the text above and enter the correct value below (fix any OCR mistakes).
           </Text>
+
+          <TextInput
+            style={styles.input}
+            placeholder="Parameter (e.g. Blood Glucose)"
+            value={parameterName}
+            onChangeText={setParameterName}
+          />
+          <View style={{ flexDirection: 'row', gap: 10 }}>
+            <TextInput
+              style={[styles.input, { flex: 1 }]}
+              placeholder="Value (e.g. 120)"
+              value={extractedValue}
+              onChangeText={setExtractedValue}
+              keyboardType="numeric"
+            />
+            <TextInput
+              style={[styles.input, { flex: 1 }]}
+              placeholder="Unit (e.g. mg/dL)"
+              value={extractedUnit}
+              onChangeText={setExtractedUnit}
+            />
+          </View>
+          <TextInput
+            style={styles.input}
+            placeholder="Date (YYYY-MM-DD)"
+            value={recordedDate}
+            onChangeText={setRecordedDate}
+          />
+
+          <TouchableOpacity style={styles.uploadButton} onPress={handleVerify} disabled={verifying}>
+            {verifying ? (
+              <ActivityIndicator color="#fff" />
+            ) : (
+              <Text style={styles.uploadButtonText}>Confirm & Save</Text>
+            )}
+          </TouchableOpacity>
+        </View>
+      )
+    }
+
+      {verified && (
+        <View style={styles.successBox}>
+          <Text style={styles.successText}>✅ Saved! Check Health Trends to see it plotted.</Text>
         </View>
       )}
     </ScrollView>
@@ -181,6 +268,10 @@ const styles = StyleSheet.create({
   title: { fontSize: 20, fontWeight: 'bold', color: '#1a1a1a', marginBottom: 4 },
   subtitle: { fontSize: 14, color: '#777', marginBottom: 20 },
   buttonRow: { flexDirection: 'row', gap: 10, marginBottom: 20 },
+  verifyBox: { backgroundColor: '#fff', borderRadius: 10, padding: 16, marginTop: 16 },
+  verifyHint: { fontSize: 13, color: '#777', marginBottom: 12 },
+  successBox: { backgroundColor: '#e6f4ea', borderRadius: 10, padding: 16, marginTop: 16 },
+  successText: { color: '#2e7d32', fontWeight: '600', textAlign: 'center' },
   pickButton: {
     flex: 1,
     backgroundColor: '#fff',
@@ -207,4 +298,14 @@ const styles = StyleSheet.create({
   resultTitle: { fontSize: 15, fontWeight: '600', marginBottom: 8, color: '#1a1a1a' },
   resultText: { fontSize: 13, color: '#555', lineHeight: 20 },
   nextStepHint: { marginTop: 12, fontSize: 13, color: '#1a73e8', fontWeight: '600' },
+
+  input: {
+    backgroundColor: '#f5f7fa',
+    borderWidth: 1,
+    borderColor: '#ddd',
+    borderRadius: 8,
+    padding: 12,
+    fontSize: 15,
+    marginBottom: 12,
+  },
 });
