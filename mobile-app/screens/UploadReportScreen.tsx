@@ -14,6 +14,8 @@ import * as ImagePicker from 'expo-image-picker';
 import * as DocumentPicker from 'expo-document-picker';
 import api from '../services/api';
 
+const HEALTH_PARAMETERS = ['Blood Glucose', 'Blood Pressure', 'Cholesterol', 'Other'];
+
 export default function UploadReportScreen() {
   const [selectedFile, setSelectedFile] = useState<any>(null);
   const [previewUri, setPreviewUri] = useState<string | null>(null);
@@ -22,11 +24,14 @@ export default function UploadReportScreen() {
   const [reportId, setReportId] = useState<number | null>(null);
   const [ocrText, setOcrText] = useState<string | null>(null);
   const [parameterName, setParameterName] = useState('');
+  const [showCustomInput, setShowCustomInput] = useState(false);
   const [extractedValue, setExtractedValue] = useState('');
   const [extractedUnit, setExtractedUnit] = useState('');
   const [recordedDate, setRecordedDate] = useState('');
   const [verifying, setVerifying] = useState(false);
   const [verified, setVerified] = useState(false);
+  
+  
 
   const pickImage = async () => {
     const permission = await ImagePicker.requestMediaLibraryPermissionsAsync();
@@ -93,6 +98,7 @@ export default function UploadReportScreen() {
   setExtractedUnit('');
   setRecordedDate('');
   setVerified(false);
+  setShowCustomInput(false);
 };
 
   const handleUpload = async () => {
@@ -215,12 +221,40 @@ export default function UploadReportScreen() {
             Review the text above and enter the correct value below (fix any OCR mistakes).
           </Text>
 
-          <TextInput
-            style={styles.input}
-            placeholder="Parameter (e.g. Blood Glucose)"
-            value={parameterName}
-            onChangeText={setParameterName}
-          />
+          <Text style={styles.fieldLabel}>Parameter</Text>
+          <View style={styles.chipRow}>
+            {HEALTH_PARAMETERS.map((param) => (
+              <TouchableOpacity
+                key={param}
+                style={[
+                  styles.chip,
+                  parameterName === param && styles.chipActive,
+                ]}
+                onPress={() => {
+                  if (param === 'Other') {
+                    setShowCustomInput(true);
+                    setParameterName('');
+                  } else {
+                    setShowCustomInput(false);
+                    setParameterName(param);
+                  }
+                }}
+              >
+                <Text style={parameterName === param || (param === 'Other' && showCustomInput) ? styles.chipTextActive : styles.chipText}>
+                  {param}
+                </Text>
+              </TouchableOpacity>
+            ))}
+          </View>
+
+          {showCustomInput && (
+            <TextInput
+              style={styles.input}
+              placeholder="Enter parameter name"
+              value={parameterName}
+              onChangeText={setParameterName}
+            />
+          )}
           <View style={{ flexDirection: 'row', gap: 10 }}>
             <TextInput
               style={[styles.input, { flex: 1 }]}
@@ -308,4 +342,17 @@ const styles = StyleSheet.create({
     fontSize: 15,
     marginBottom: 12,
   },
+
+  fieldLabel: { fontSize: 13, color: '#555', marginBottom: 8, fontWeight: '600' },
+  chipRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginBottom: 12 },
+  chip: {
+    borderWidth: 1,
+    borderColor: '#1a73e8',
+    borderRadius: 20,
+    paddingVertical: 8,
+    paddingHorizontal: 14,
+  },
+  chipActive: { backgroundColor: '#1a73e8' },
+  chipText: { color: '#1a73e8', fontSize: 13, fontWeight: '600' },
+  chipTextActive: { color: '#fff', fontSize: 13, fontWeight: '600' },
 });
