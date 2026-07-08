@@ -29,7 +29,6 @@ export default function LoginPage() {
 
       const { session_token, patient_name, expires_in_minutes } = response.data;
 
-      // Store session in browser (sessionStorage clears when tab closes — appropriate for a temporary doctor session)
       sessionStorage.setItem('doctor_session_token', session_token);
       sessionStorage.setItem('patient_name', patient_name);
       sessionStorage.setItem(
@@ -38,8 +37,12 @@ export default function LoginPage() {
       );
 
       router.push('/patient-view');
-    } catch (err: any) {
-      setError(err.response?.data?.detail || 'Login failed. Please try again.');
+    } catch (err) {
+      const message =
+        err && typeof err === 'object' && 'response' in err
+          ? (err as { response?: { data?: { detail?: string } } }).response?.data?.detail
+          : undefined;
+      setError(message || 'Login failed. Please try again.');
     } finally {
       setLoading(false);
     }
