@@ -9,6 +9,9 @@ from auth_utils import hash_pin, verify_pin, create_access_token, get_current_pa
 from ocr_utils import extract_text_from_file
 from collections import defaultdict
 from fastapi.middleware.cors import CORSMiddleware
+import random
+import string
+from datetime import datetime, timedelta, timezone
 
 app = FastAPI(title="MediVault API")
 app.add_middleware(
@@ -236,3 +239,68 @@ def get_health_trends(
         schemas.TrendGroup(parameter_name=name, data_points=points)
         for name, points in grouped.items()
     ]
+
+@app.post("/doctor-access/generate-otp", response_model=schemas.OTPGenerateResponse)
+def generate_otp(
+    db: Session = Depends(get_db),
+    current_patient: models.Patient = Depends(get_current_patient),
+):
+    otp_code = ''.join(random.choices(string.digits, k=6))
+    expires_at = datetime.now(timezone.utc) + timedelta(minutes=10)  # OTP itself valid 10 min to be entered
+
+    session = models.DoctorAccessSession(
+        patient_id=current_patient.id,
+        otp_code=otp_code,
+        expires_at=expires_at,
+    )
+    db.add(session)
+    db.commit()
+
+    # Mock "SMS" — in a real system this would be sent via Twilio. For our demo, we log it server-side.
+    print(f"[MOCK OTP] Patient {current_patient.full_name} (CNIC {current_patient.cnic}) generated OTP: {otp_code}")
+
+    return {"otp_code": otp_code, "expires_in_minutes": 10}
+
+DOCTOR_SESSION_MINUTES = 25
+
+@app.post("/doctor-access/login", response_model=schemas.DoctorSessionResponse)
+def doctor_login(data: schemas.DoctorLoginRequest, db: Session = Depends(get_db)):
+    patient = db.query(models.Patient).filter(models.Patient.cnic == data.cnic).first()
+    if not patient:
+        raise HTTPException(status_code=404, detail="No patient found with this CNIC")
+
+    otp_session = db.query(models.DoctorAccessSession).filter(
+        models.DoctorAccessSession.patient_id == patient.id,
+        models.DoctorAccessSession.otp_code == data.otp_code,
+        models.DoctorAccessSession.is_used == 0,
+    ).order_by(models.DoctorAccessSession.created_at.desc()).first()
+
+    if not otp_session:
+        raise HTTPException(status_code=401, detail="Invalid OTP code")
+
+    if otp_session.expires_at < datetime.now(timezone.utc):
+        raise HTTPException(status_code=401, detail="OTP code has expired")
+
+    # Mark OTP as used, issue a session token valid for 25 minutes
+    otp_session.is_used = 1
+    session_token = create_access_token(
+        data={"sub": str(patient.id), "type": "doctor_session"},
+    )
+    # Override expiry specifically for doctor sessions (25 min, not the 7-day patient token expiry)
+    from jose import jwt
+    import os
+    payload = {
+        "sub": str(patient.id),
+        "type": "doctor_session",
+        "exp": datetime.utcnow() + timedelta(minutes=DOCTOR_SESSION_MINUTES),
+    }
+    session_token = jwt.encode(payload, os.getenv("JWT_SECRET_KEY"), algorithm="HS256")
+
+    otp_session.session_token = session_token
+    db.commit()
+
+    return {
+        "session_token": session_token,
+        "patient_name": patient.full_name,
+        "expires_in_minutes": DOCTOR_SESSION_MINUTES,
+    }

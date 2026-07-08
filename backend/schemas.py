@@ -76,5 +76,18 @@ class TrendGroup(BaseModel):
     parameter_name: str
     data_points: List[TrendPoint]
 
+class OTPGenerateResponse(BaseModel):
+    otp_code: str
+    expires_in_minutes: int
+
+class DoctorLoginRequest(BaseModel):
+    cnic: str
+    otp_code: str
+
+class DoctorSessionResponse(BaseModel):
+    session_token: str
+    patient_name: str
+    expires_in_minutes: int
+
     class Config:
         from_attributes = True
