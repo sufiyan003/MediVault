@@ -71,6 +71,7 @@ export default function PatientViewPage() {
       return;
     }
 
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     fetchPatientData(token);
 
     const interval = setInterval(() => {

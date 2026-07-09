@@ -9,6 +9,7 @@ import HomeScreen from './screens/HomeScreen';
 import HealthLogsScreen from './screens/HealthLogsScreen';
 import UploadReportScreen from './screens/UploadReportScreen';
 import TrendsScreen from './screens/TrendsScreen';
+import DoctorAccessScreen from './screens/DoctorAccessScreen';
 
 const Stack = createNativeStackNavigator();
 
@@ -23,6 +24,7 @@ export default function App() {
         <Stack.Screen name="HealthLogs" component={HealthLogsScreen} options={{ title: 'Health Logs' }} />
         <Stack.Screen name="UploadReport" component={UploadReportScreen} options={{ title: 'Upload Report' }} />
         <Stack.Screen name="Trends" component={TrendsScreen} options={{ title: 'Health Trends' }} />
+        <Stack.Screen name="DoctorAccess" component={DoctorAccessScreen} options={{ title: 'Doctor Access' }} />
       </Stack.Navigator>
     </NavigationContainer>
   );

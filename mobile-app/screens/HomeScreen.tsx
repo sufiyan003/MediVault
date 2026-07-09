@@ -37,6 +37,7 @@ export default function HomeScreen({ navigation }: any) {
     { title: '📋 Health Logs', subtitle: 'Medications & appointments', screen: 'HealthLogs' },
     { title: '📄 Upload Report', subtitle: 'Add a lab report or prescription', screen: 'UploadReport' },
     { title: '📈 Health Trends', subtitle: 'View your health over time', screen: 'Trends' },
+    { title: '👨‍⚕️ Doctor Access', subtitle: 'Generate a code for your doctor', screen: 'DoctorAccess' },
   ];
 
   return (
