@@ -2,6 +2,38 @@ import re
 from datetime import datetime
 from health_parameters import HEALTH_PARAMETERS
 
+def _extract_date(text: str) -> str | None:
+    """
+    Extracts report date from OCR text.
+    Supports common formats:
+    YYYY-MM-DD
+    DD/MM/YYYY
+    DD-MM-YYYY
+    DD.MM.YYYY
+    """
+
+    date_patterns = [
+        r'\b(\d{4}-\d{2}-\d{2})\b',          # 2026-06-28
+        r'\b(\d{2}/\d{2}/\d{4})\b',          # 28/06/2026
+        r'\b(\d{2}-\d{2}-\d{4})\b',          # 28-06-2026
+        r'\b(\d{2}\.\d{2}\.\d{4})\b',        # 28.06.2026
+    ]
+
+    for pattern in date_patterns:
+        match = re.search(pattern, text)
+        if match:
+            date = match.group(1)
+
+            # Convert DD/MM/YYYY or DD-MM-YYYY to YYYY-MM-DD
+            if "/" in date or ("-" in date and len(date.split("-")[0]) == 2):
+                separator = "/" if "/" in date else "-"
+                day, month, year = date.split(separator)
+                return f"{year}-{month}-{day}"
+
+            return date
+
+    return None
+
 
 def _find_number_near(text: str, start_index: int, window: int = 40) -> str | None:
     snippet = text[start_index:start_index + window]
@@ -92,8 +124,8 @@ def parse_ocr_text(raw_text: str) -> dict | None:
                         "parameter_name": param["name"],
                         "extracted_value": value,
                         "extracted_unit": param["unit"],
-                        "recorded_date": extracted_date,
-                    }
+                        "recorded_date": _extract_date(raw_text),
+                        }
 
                     best_match_position = position
 
