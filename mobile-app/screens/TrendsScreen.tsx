@@ -6,6 +6,8 @@ import {
   ScrollView,
   ActivityIndicator,
   Dimensions,
+  TouchableOpacity,
+  Alert,
 } from 'react-native';
 import { useFocusEffect } from '@react-navigation/native';
 import { LineChart } from 'react-native-chart-kit';
@@ -53,6 +55,50 @@ export default function TrendsScreen() {
     } finally {
       setLoading(false);
     }
+  };
+
+  const deleteDataPoint = (reportId: number, paramName: string) => {
+    Alert.alert(
+      'Delete this reading?',
+      'This will permanently remove this single data point.',
+      [
+        { text: 'Cancel', style: 'cancel' },
+        {
+          text: 'Delete',
+          style: 'destructive',
+          onPress: async () => {
+            try {
+              await api.delete(`/reports/${reportId}`);
+              fetchTrends();
+            } catch (error) {
+              Alert.alert('Error', 'Could not delete this reading. Try again.');
+            }
+          },
+        },
+      ]
+    );
+  };
+
+  const deleteParameterTrend = (paramName: string) => {
+    Alert.alert(
+      `Delete "${paramName}" trend?`,
+      'This will permanently remove ALL readings for this parameter. This cannot be undone.',
+      [
+        { text: 'Cancel', style: 'cancel' },
+        {
+          text: 'Delete All',
+          style: 'destructive',
+          onPress: async () => {
+            try {
+              await api.delete(`/health-trends/${encodeURIComponent(paramName)}`);
+              fetchTrends();
+            } catch (error) {
+              Alert.alert('Error', 'Could not delete this trend. Try again.');
+            }
+          },
+        },
+      ]
+    );
   };
 
   const levelColor = (level: string) => {
@@ -110,10 +156,15 @@ export default function TrendsScreen() {
 
         return (
           <View key={group.parameter_name} style={styles.card}>
-            <Text style={styles.paramTitle}>
-              {group.parameter_name}
-              {group.data_points[0]?.unit ? ` (${group.data_points[0].unit})` : ''}
-            </Text>
+            <View style={styles.paramTitleRow}>
+              <Text style={styles.paramTitle}>
+                {group.parameter_name}
+                {group.data_points[0]?.unit ? ` (${group.data_points[0].unit})` : ''}
+              </Text>
+              <TouchableOpacity onPress={() => deleteParameterTrend(group.parameter_name)}>
+                <Text style={styles.deleteTrendText}>Delete trend</Text>
+              </TouchableOpacity>
+            </View>
 
             {group.data_points.length > 1 ? (
               <LineChart
@@ -142,6 +193,21 @@ export default function TrendsScreen() {
                 {group.data_points[0].unit} on {group.data_points[0].recorded_date}
               </Text>
             )}
+
+            <View style={styles.pointsList}>
+              {group.data_points.map((point) => (
+                <View key={point.report_id} style={styles.pointRow}>
+                  <Text style={styles.pointRowText}>
+                    {point.recorded_date}: {point.value} {point.unit}
+                  </Text>
+                  <TouchableOpacity
+                    onPress={() => deleteDataPoint(point.report_id, group.parameter_name)}
+                  >
+                    <Text style={styles.pointDeleteText}>✕</Text>
+                  </TouchableOpacity>
+                </View>
+              ))}
+            </View>
           </View>
         );
       })}
@@ -159,8 +225,14 @@ const styles = StyleSheet.create({
     padding: 16,
     marginBottom: 20,
   },
-  paramTitle: { fontSize: 16, fontWeight: '600', color: '#1a1a1a', marginBottom: 12 },
+  paramTitleRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 12 },
+  paramTitle: { fontSize: 16, fontWeight: '600', color: '#1a1a1a' },
+  deleteTrendText: { fontSize: 12, color: '#c62828', fontWeight: '600' },
   singlePointText: { fontSize: 14, color: '#555' },
+  pointsList: { marginTop: 12, borderTopWidth: 1, borderTopColor: '#f0f0f0', paddingTop: 8 },
+  pointRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingVertical: 6 },
+  pointRowText: { fontSize: 13, color: '#555' },
+  pointDeleteText: { fontSize: 14, color: '#c62828', fontWeight: '700', paddingHorizontal: 8 },
   insightsSection: { marginBottom: 24 },
   insightsSectionTitle: { fontSize: 16, fontWeight: '700', color: '#1a1a1a', marginBottom: 10 },
   insightCard: { borderRadius: 10, padding: 14, marginBottom: 10 },

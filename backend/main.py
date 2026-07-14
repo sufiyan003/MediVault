@@ -235,6 +235,45 @@ def verify_report(
     db.refresh(report)
     return report
 
+@app.delete("/reports/{report_id}")
+def delete_report_datapoint(
+    report_id: int,
+    db: Session = Depends(get_db),
+    current_patient: models.Patient = Depends(get_current_patient),
+):
+    report = db.query(models.MedicalReport).filter(
+        models.MedicalReport.id == report_id,
+        models.MedicalReport.patient_id == current_patient.id,
+    ).first()
+    if not report:
+        raise HTTPException(status_code=404, detail="Report not found")
+
+    db.delete(report)
+    db.commit()
+    return {"detail": "Data point deleted"}
+
+@app.delete("/health-trends/{parameter_name}")
+def delete_parameter_trend(
+    parameter_name: str,
+    db: Session = Depends(get_db),
+    current_patient: models.Patient = Depends(get_current_patient),
+):
+    reports = db.query(models.MedicalReport).filter(
+        models.MedicalReport.patient_id == current_patient.id,
+        models.MedicalReport.parameter_name == parameter_name,
+        models.MedicalReport.is_verified == 1,
+    ).all()
+
+    if not reports:
+        raise HTTPException(status_code=404, detail="No trend data found for this parameter")
+
+    count = len(reports)
+    for report in reports:
+        db.delete(report)
+    db.commit()
+
+    return {"detail": f"Deleted {count} data point(s) for '{parameter_name}'"}
+
 @app.get("/health-trends", response_model=List[schemas.TrendGroup])
 def get_health_trends(
     db: Session = Depends(get_db),
