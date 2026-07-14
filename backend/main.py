@@ -14,6 +14,7 @@ import string
 from datetime import datetime, timedelta, timezone
 from insight_utils import analyze_parameter_trend, DISCLAIMER
 from report_parser import parse_ocr_text
+from typing import List
 
 app = FastAPI(title="MediVault API")
 app.add_middleware(
@@ -67,8 +68,6 @@ def login_patient(credentials: schemas.PatientLogin, db: Session = Depends(get_d
 @app.get("/me", response_model=schemas.PatientResponse)
 def read_current_patient(current_patient: models.Patient = Depends(get_current_patient)):
     return current_patient
-
-from typing import List
 
 @app.post("/health-logs", response_model=schemas.HealthLogResponse)
 def create_health_log(
@@ -157,7 +156,7 @@ async def upload_report(
     db.refresh(new_report)
     return new_report
 
-@app.post("/reports/{report_id}/process-ocr", response_model=schemas.MedicalReportResponse)
+@app.post("/reports/{report_id}/process-ocr", response_model=List[schemas.MedicalReportResponse])
 def process_report_ocr(
     report_id: int,
     db: Session = Depends(get_db),
@@ -183,6 +182,8 @@ def process_report_ocr(
 
     content_type = content_type_map.get(ext, "image/jpeg")
 
+    result_reports = []
+
     try:
         # Extract text using OCR
         raw_text = extract_text_from_file(report.file_url, content_type)
@@ -190,26 +191,52 @@ def process_report_ocr(
         report.ocr_raw_text = raw_text
         report.ocr_status = "processed"
 
-        # Auto extract parameter, value, unit and date
-        suggestion = parse_ocr_text(raw_text)
+        # Auto extract ALL parameters found in the report
+        suggestions = parse_ocr_text(raw_text)  # now returns a list
 
-        if suggestion:
-            report.parameter_name = suggestion.get("parameter_name")
-            report.extracted_value = suggestion.get("extracted_value")
-            report.extracted_unit = suggestion.get("extracted_unit")
+        if suggestions:
+            # First detected parameter goes on the original report row
+            first = suggestions[0]
+            report.parameter_name = first.get("parameter_name")
+            report.extracted_value = first.get("extracted_value")
+            report.extracted_unit = first.get("extracted_unit")
+            if first.get("recorded_date"):
+                report.recorded_date = first["recorded_date"]
 
-            # Auto-fill report date if found from OCR
-            if suggestion.get("recorded_date"):
-                report.recorded_date = suggestion["recorded_date"]
+            result_reports.append(report)
+
+            # Any additional detected parameters get their own new report rows,
+            # linked to the same uploaded file, so each can be reviewed/verified separately.
+            for suggestion in suggestions[1:]:
+                extra_report = models.MedicalReport(
+                    patient_id=current_patient.id,
+                    file_url=report.file_url,
+                    original_filename=report.original_filename,
+                    ocr_status="processed",
+                    ocr_raw_text=raw_text,
+                    parameter_name=suggestion.get("parameter_name"),
+                    extracted_value=suggestion.get("extracted_value"),
+                    extracted_unit=suggestion.get("extracted_unit"),
+                    recorded_date=suggestion.get("recorded_date"),
+                )
+                db.add(extra_report)
+                result_reports.append(extra_report)
+        else:
+            # Nothing detected — still return the original report so the
+            # frontend can show raw OCR text for manual entry.
+            result_reports.append(report)
 
     except Exception as e:
         report.ocr_status = "failed"
         report.ocr_raw_text = f"OCR failed: {str(e)}"
+        result_reports.append(report)
 
     db.commit()
-    db.refresh(report)
 
-    return report
+    for r in result_reports:
+        db.refresh(r)
+
+    return result_reports
 
 @app.put("/reports/{report_id}/verify", response_model=schemas.MedicalReportResponse)
 def verify_report(

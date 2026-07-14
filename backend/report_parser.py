@@ -117,10 +117,10 @@ def _find_whole_word(
 
 
 
-def parse_ocr_text(raw_text: str) -> dict | None:
+def parse_ocr_text(raw_text: str) -> list[dict]:
 
     if not raw_text:
-        return None
+        return []
 
 
     lowered = raw_text.lower()
@@ -130,12 +130,13 @@ def parse_ocr_text(raw_text: str) -> dict | None:
     extracted_date = _extract_date(raw_text)
 
 
-    best_match = None
-    best_position = len(lowered)
-
-
+    matches = []
+    matched_param_names = set()  # avoid duplicate matches for the same parameter
 
     for param in HEALTH_PARAMETERS:
+
+        if param["name"] in matched_param_names:
+            continue
 
         for alias in sorted(
             param["aliases"],
@@ -148,38 +149,27 @@ def parse_ocr_text(raw_text: str) -> dict | None:
                 alias
             )
 
-
             if found is None:
                 continue
 
-
             position, end_position = found
 
+            value = _find_number_near(
+                raw_text,
+                end_position
+            )
 
-            if position < best_position:
+            if value:
 
-                value = _find_number_near(
-                    raw_text,
-                    end_position
-                )
+                matches.append({
+                    "parameter_name": param["name"],
+                    "extracted_value": value,
+                    "extracted_unit": param["unit"],
+                    "recorded_date": extracted_date,
+                })
 
+                matched_param_names.add(param["name"])
+                break  # stop checking other aliases for this param, already matched
 
-                if value:
-
-                    best_match = {
-
-                        "parameter_name": param["name"],
-
-                        "extracted_value": value,
-
-                        "extracted_unit": param["unit"],
-
-                        "recorded_date": extracted_date
-                    }
-
-
-                    best_position = position
-
-
-
-    return best_match
+    # Sort matches by where they appear in the text (keeps report order, feels natural)
+    return matches
