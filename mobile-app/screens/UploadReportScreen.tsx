@@ -140,6 +140,9 @@ export default function UploadReportScreen() {
         setExtractedValue(response.data.extracted_value || '');
         setExtractedUnit(response.data.extracted_unit || '');
       }
+      if (response.data.recorded_date) {
+        setRecordedDate(response.data.recorded_date);
+      }
     } catch (error: any) {
       Alert.alert('OCR Failed', 'Could not process the document.');
     } finally {
