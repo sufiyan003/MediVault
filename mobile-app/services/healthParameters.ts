@@ -1,5 +1,6 @@
 // Master list of health parameters across common disease categories.
 // Used by UploadReportScreen for manual/OCR-confirmed value entry.
+// Mirrors backend/health_parameters.py — keep names/units in sync manually.
 
 export interface HealthParameter {
   name: string;
@@ -19,6 +20,8 @@ export const HEALTH_PARAMETERS: HealthParameter[] = [
   { name: 'Total Cholesterol', unit: 'mg/dL', category: 'Heart' },
   { name: 'LDL Cholesterol', unit: 'mg/dL', category: 'Heart' },
   { name: 'HDL Cholesterol', unit: 'mg/dL', category: 'Heart' },
+  { name: 'VLDL Cholesterol', unit: 'mg/dL', category: 'Heart' },
+  { name: 'Non-HDL Cholesterol', unit: 'mg/dL', category: 'Heart' },
   { name: 'Triglycerides', unit: 'mg/dL', category: 'Heart' },
   { name: 'Heart Rate', unit: 'bpm', category: 'Heart' },
 
@@ -40,12 +43,22 @@ export const HEALTH_PARAMETERS: HealthParameter[] = [
   { name: 'T3', unit: 'ng/dL', category: 'Thyroid' },
   { name: 'T4', unit: 'µg/dL', category: 'Thyroid' },
 
-  // Blood / CBC
+  // Blood / CBC (Complete Blood Picture)
   { name: 'Hemoglobin', unit: 'g/dL', category: 'Blood' },
-  { name: 'WBC Count', unit: '/µL', category: 'Blood' },
-  { name: 'RBC Count', unit: 'million/µL', category: 'Blood' },
-  { name: 'Platelet Count', unit: '/µL', category: 'Blood' },
+  { name: 'RBC Count', unit: 'x10^12/L', category: 'Blood' },
   { name: 'Hematocrit', unit: '%', category: 'Blood' },
+  { name: 'MCV', unit: 'fL', category: 'Blood' },
+  { name: 'MCH', unit: 'pg', category: 'Blood' },
+  { name: 'MCHC', unit: 'g/dL', category: 'Blood' },
+  { name: 'WBC Count', unit: 'x10^9/L', category: 'Blood' },
+  { name: 'Platelet Count', unit: 'x10^9/L', category: 'Blood' },
+  { name: 'Neutrophils', unit: '%', category: 'Blood' },
+  { name: 'Lymphocytes', unit: '%', category: 'Blood' },
+  { name: 'Monocytes', unit: '%', category: 'Blood' },
+  { name: 'Eosinophils', unit: '%', category: 'Blood' },
+  { name: 'Basophils', unit: '%', category: 'Blood' },
+  { name: 'RDW', unit: '%', category: 'Blood' },
+  { name: 'MPV', unit: 'fL', category: 'Blood' },
   { name: 'ESR', unit: 'mm/hr', category: 'Blood' },
 
   // General / Vitals
