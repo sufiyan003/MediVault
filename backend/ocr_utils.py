@@ -3,10 +3,13 @@ from PIL import Image
 from pdf2image import convert_from_bytes
 import requests
 import io
+import os
 
 # --- Configuration (Tesseract-specific, isolated here for easy swapping later) ---
-pytesseract.pytesseract.tesseract_cmd = r"C:\Program Files\Tesseract-OCR\tesseract.exe"
-POPPLER_PATH = r"C:\Program Files\poppler-26.02.0\Library\bin"
+TESSERACT_CMD = os.getenv("TESSERACT_CMD", "tesseract")
+POPPLER_PATH = os.getenv("POPPLER_PATH")  # None on Linux — uses system PATH automatically
+
+pytesseract.pytesseract.tesseract_cmd = TESSERACT_CMD
 
 
 def extract_text_from_file(file_url: str, content_type: str) -> str:
