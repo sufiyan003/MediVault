@@ -167,36 +167,48 @@ def process_report_ocr(
         models.MedicalReport.id == report_id,
         models.MedicalReport.patient_id == current_patient.id,
     ).first()
+
     if not report:
         raise HTTPException(status_code=404, detail="Report not found")
 
-    # Determine content type from the original filename extension
+    # Determine content type from original filename extension
     ext = report.original_filename.split(".")[-1].lower()
+
     content_type_map = {
         "pdf": "application/pdf",
         "png": "image/png",
         "jpg": "image/jpeg",
         "jpeg": "image/jpeg",
     }
+
     content_type = content_type_map.get(ext, "image/jpeg")
 
     try:
+        # Extract text using OCR
         raw_text = extract_text_from_file(report.file_url, content_type)
+
         report.ocr_raw_text = raw_text
         report.ocr_status = "processed"
 
-        # Best-effort auto-suggestion — patient still confirms/corrects via /verify
+        # Auto extract parameter, value, unit and date
         suggestion = parse_ocr_text(raw_text)
+
         if suggestion:
-            report.parameter_name = suggestion["parameter_name"]
-            report.extracted_value = suggestion["extracted_value"]
-            report.extracted_unit = suggestion["extracted_unit"]
+            report.parameter_name = suggestion.get("parameter_name")
+            report.extracted_value = suggestion.get("extracted_value")
+            report.extracted_unit = suggestion.get("extracted_unit")
+
+            # Auto-fill report date if found from OCR
+            if suggestion.get("recorded_date"):
+                report.recorded_date = suggestion["recorded_date"]
+
     except Exception as e:
         report.ocr_status = "failed"
         report.ocr_raw_text = f"OCR failed: {str(e)}"
 
     db.commit()
     db.refresh(report)
+
     return report
 
 @app.put("/reports/{report_id}/verify", response_model=schemas.MedicalReportResponse)

@@ -1,23 +1,15 @@
 import re
+from datetime import datetime
 from health_parameters import HEALTH_PARAMETERS
 
 
 def _find_number_near(text: str, start_index: int, window: int = 40) -> str | None:
-    """
-    Looks in a window of characters right after a matched alias for the first
-    number that looks like a lab result (integer or decimal).
-    """
     snippet = text[start_index:start_index + window]
     match = re.search(r'(?<![a-zA-Z])(\d+\.?\d*)', snippet)
     return match.group(1) if match else None
 
 
 def _find_whole_word(lowered_text: str, alias: str):
-    """
-    Finds an alias only when it appears as a standalone word (or word-like token),
-    not buried inside another word. E.g. "ca" must not match inside "care".
-    Returns (start_index, end_index) or None if no whole-word match is found.
-    """
     pattern = r'(?<![a-zA-Z])' + re.escape(alias) + r'(?![a-zA-Z])'
     match = re.search(pattern, lowered_text)
     if match:
@@ -25,13 +17,51 @@ def _find_whole_word(lowered_text: str, alias: str):
     return None
 
 
+def _extract_date(text: str) -> str | None:
+    """
+    Extracts possible report dates and converts them into YYYY-MM-DD format.
+    """
+
+    patterns = [
+        # 2026-06-28
+        r'\b(\d{4}-\d{2}-\d{2})\b',
+
+        # 28/06/2026 or 28-06-2026
+        r'\b(\d{2}[/-]\d{2}[/-]\d{4})\b',
+
+        # 06/28/2026
+        r'\b(\d{2}/\d{2}/\d{4})\b',
+
+        # 28 Jun 2026
+        r'\b(\d{1,2}\s(?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)[a-z]*\s\d{4})\b',
+    ]
+
+    for pattern in patterns:
+        match = re.search(pattern, text, re.IGNORECASE)
+
+        if match:
+            date_text = match.group(1)
+
+            formats = [
+                "%Y-%m-%d",
+                "%d/%m/%Y",
+                "%d-%m-%Y",
+                "%m/%d/%Y",
+                "%d %b %Y",
+                "%d %B %Y",
+            ]
+
+            for fmt in formats:
+                try:
+                    return datetime.strptime(date_text, fmt).strftime("%Y-%m-%d")
+                except ValueError:
+                    continue
+
+    return None
+
+
 def parse_ocr_text(raw_text: str) -> dict | None:
-    """
-    Scans raw OCR text for the first recognizable health parameter and its value.
-    Returns a dict with parameter_name, extracted_value, extracted_unit if found,
-    or None if nothing matched. This is a best-effort suggestion only — the patient
-    still confirms or corrects it before anything is saved.
-    """
+
     if not raw_text:
         return None
 
@@ -40,22 +70,31 @@ def parse_ocr_text(raw_text: str) -> dict | None:
     best_match = None
     best_match_position = len(lowered)
 
+    extracted_date = _extract_date(raw_text)
+
     for param in HEALTH_PARAMETERS:
-        # Check longer aliases first so a specific phrase wins over a short abbreviation
-        # that might also technically appear (e.g. prefer "fasting blood glucose" over "fbs").
+
         for alias in sorted(param["aliases"], key=len, reverse=True):
+
             found = _find_whole_word(lowered, alias)
+
             if found is None:
                 continue
+
             position, end_position = found
+
             if position < best_match_position:
+
                 value = _find_number_near(raw_text, end_position)
+
                 if value:
                     best_match = {
                         "parameter_name": param["name"],
                         "extracted_value": value,
                         "extracted_unit": param["unit"],
+                        "recorded_date": extracted_date,
                     }
+
                     best_match_position = position
 
     return best_match
