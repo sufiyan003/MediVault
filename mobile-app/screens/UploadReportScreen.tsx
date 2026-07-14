@@ -13,8 +13,7 @@ import {
 import * as ImagePicker from 'expo-image-picker';
 import * as DocumentPicker from 'expo-document-picker';
 import api from '../services/api';
-
-const HEALTH_PARAMETERS = ['Blood Glucose', 'Blood Pressure', 'Cholesterol', 'Other'];
+import { HEALTH_PARAMETERS } from '../services/healthParameters';
 
 export default function UploadReportScreen() {
   const [selectedFile, setSelectedFile] = useState<any>(null);
@@ -25,13 +24,12 @@ export default function UploadReportScreen() {
   const [ocrText, setOcrText] = useState<string | null>(null);
   const [parameterName, setParameterName] = useState('');
   const [showCustomInput, setShowCustomInput] = useState(false);
+  const [searchQuery, setSearchQuery] = useState('');
   const [extractedValue, setExtractedValue] = useState('');
   const [extractedUnit, setExtractedUnit] = useState('');
   const [recordedDate, setRecordedDate] = useState('');
   const [verifying, setVerifying] = useState(false);
   const [verified, setVerified] = useState(false);
-  
-  
 
   const pickImage = async () => {
     const permission = await ImagePicker.requestMediaLibraryPermissionsAsync();
@@ -91,15 +89,16 @@ export default function UploadReportScreen() {
   };
 
   const resetUploadState = () => {
-  setReportId(null);
-  setOcrText(null);
-  setParameterName('');
-  setExtractedValue('');
-  setExtractedUnit('');
-  setRecordedDate('');
-  setVerified(false);
-  setShowCustomInput(false);
-};
+    setReportId(null);
+    setOcrText(null);
+    setParameterName('');
+    setExtractedValue('');
+    setExtractedUnit('');
+    setRecordedDate('');
+    setVerified(false);
+    setShowCustomInput(false);
+    setSearchQuery('');
+  };
 
   const handleUpload = async () => {
     if (!selectedFile) {
@@ -133,6 +132,14 @@ export default function UploadReportScreen() {
     try {
       const response = await api.post(`/reports/${id}/process-ocr`);
       setOcrText(response.data.ocr_raw_text);
+
+      // Auto-fill from backend's best-effort suggestion — patient still confirms/edits below
+      if (response.data.parameter_name) {
+        setParameterName(response.data.parameter_name);
+        setSearchQuery(response.data.parameter_name);
+        setExtractedValue(response.data.extracted_value || '');
+        setExtractedUnit(response.data.extracted_unit || '');
+      }
     } catch (error: any) {
       Alert.alert('OCR Failed', 'Could not process the document.');
     } finally {
@@ -141,30 +148,30 @@ export default function UploadReportScreen() {
   };
 
   const handleVerify = async () => {
-  if (!parameterName || !extractedValue || !recordedDate) {
-    Alert.alert('Missing fields', 'Please fill in parameter name, value, and date.');
-    return;
-  }
-  setVerifying(true);
-  try {
-    await api.put(`/reports/${reportId}/verify`, {
-      parameter_name: parameterName,
-      extracted_value: extractedValue,
-      extracted_unit: extractedUnit,
-      recorded_date: recordedDate,
-    });
-    setVerified(true);
-    Alert.alert('Saved', 'Report verified and added to your health trends.');
-  } catch (error: any) {
+    if (!parameterName || !extractedValue || !recordedDate) {
+      Alert.alert('Missing fields', 'Please fill in parameter name, value, and date.');
+      return;
+    }
+    setVerifying(true);
+    try {
+      await api.put(`/reports/${reportId}/verify`, {
+        parameter_name: parameterName,
+        extracted_value: extractedValue,
+        extracted_unit: extractedUnit,
+        recorded_date: recordedDate,
+      });
+      setVerified(true);
+      Alert.alert('Saved', 'Report verified and added to your health trends.');
+    } catch (error: any) {
       console.log('UPLOAD ERROR:', JSON.stringify(error, null, 2));
       Alert.alert(
         'Upload Failed',
         error.response?.data?.detail || error.message || 'Something went wrong.'
       );
     } finally {
-    setVerifying(false);
-  }
-};
+      setVerifying(false);
+    }
+  };
 
   return (
     <ScrollView style={styles.container} contentContainerStyle={{ padding: 20 }}>
@@ -218,34 +225,60 @@ export default function UploadReportScreen() {
         <View style={styles.verifyBox}>
           <Text style={styles.resultTitle}>Confirm the Health Value</Text>
           <Text style={styles.verifyHint}>
-            Review the text above and enter the correct value below (fix any OCR mistakes).
+            {parameterName
+              ? 'We detected this value automatically. Please review and confirm, or edit if anything looks wrong.'
+              : 'Review the text above and enter the correct value below (fix any OCR mistakes).'}
           </Text>
 
           <Text style={styles.fieldLabel}>Parameter</Text>
-          <View style={styles.chipRow}>
-            {HEALTH_PARAMETERS.map((param) => (
+          <TextInput
+            style={styles.input}
+            placeholder="Search (e.g. glucose, cholesterol, TSH)"
+            value={searchQuery}
+            onChangeText={(text) => {
+              setSearchQuery(text);
+              setShowCustomInput(false);
+            }}
+          />
+
+          {searchQuery.length > 0 && (
+            <View style={styles.paramList}>
+              {HEALTH_PARAMETERS.filter((p) =>
+                p.name.toLowerCase().includes(searchQuery.toLowerCase())
+              )
+                .slice(0, 6)
+                .map((param) => (
+                  <TouchableOpacity
+                    key={param.name}
+                    style={styles.paramRow}
+                    onPress={() => {
+                      setParameterName(param.name);
+                      setExtractedUnit(param.unit);
+                      setSearchQuery(param.name);
+                      setShowCustomInput(false);
+                    }}
+                  >
+                    <Text style={styles.paramRowText}>{param.name}</Text>
+                    <Text style={styles.paramRowUnit}>{param.unit}</Text>
+                  </TouchableOpacity>
+                ))}
               <TouchableOpacity
-                key={param}
-                style={[
-                  styles.chip,
-                  parameterName === param && styles.chipActive,
-                ]}
+                style={styles.paramRow}
                 onPress={() => {
-                  if (param === 'Other') {
-                    setShowCustomInput(true);
-                    setParameterName('');
-                  } else {
-                    setShowCustomInput(false);
-                    setParameterName(param);
-                  }
+                  setShowCustomInput(true);
+                  setParameterName('');
                 }}
               >
-                <Text style={parameterName === param || (param === 'Other' && showCustomInput) ? styles.chipTextActive : styles.chipText}>
-                  {param}
+                <Text style={[styles.paramRowText, { color: '#1a73e8' }]}>
+                  ➕ Not listed — enter manually
                 </Text>
               </TouchableOpacity>
-            ))}
-          </View>
+            </View>
+          )}
+
+          {parameterName !== '' && !showCustomInput && (
+            <Text style={styles.selectedParamText}>Selected: {parameterName}</Text>
+          )}
 
           {showCustomInput && (
             <TextInput
@@ -255,6 +288,7 @@ export default function UploadReportScreen() {
               onChangeText={setParameterName}
             />
           )}
+
           <View style={{ flexDirection: 'row', gap: 10 }}>
             <TextInput
               style={[styles.input, { flex: 1 }]}
@@ -285,8 +319,7 @@ export default function UploadReportScreen() {
             )}
           </TouchableOpacity>
         </View>
-      )
-    }
+      )}
 
       {verified && (
         <View style={styles.successBox}>
@@ -344,15 +377,9 @@ const styles = StyleSheet.create({
   },
 
   fieldLabel: { fontSize: 13, color: '#555', marginBottom: 8, fontWeight: '600' },
-  chipRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginBottom: 12 },
-  chip: {
-    borderWidth: 1,
-    borderColor: '#1a73e8',
-    borderRadius: 20,
-    paddingVertical: 8,
-    paddingHorizontal: 14,
-  },
-  chipActive: { backgroundColor: '#1a73e8' },
-  chipText: { color: '#1a73e8', fontSize: 13, fontWeight: '600' },
-  chipTextActive: { color: '#fff', fontSize: 13, fontWeight: '600' },
+  paramList: { backgroundColor: '#fff', borderRadius: 8, borderWidth: 1, borderColor: '#eee', marginBottom: 12, overflow: 'hidden' },
+  paramRow: { flexDirection: 'row', justifyContent: 'space-between', paddingVertical: 12, paddingHorizontal: 14, borderBottomWidth: 1, borderBottomColor: '#f0f0f0' },
+  paramRowText: { fontSize: 14, color: '#1a1a1a' },
+  paramRowUnit: { fontSize: 12, color: '#999' },
+  selectedParamText: { fontSize: 13, color: '#2e7d32', fontWeight: '600', marginBottom: 12 },
 });

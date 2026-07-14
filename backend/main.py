@@ -13,6 +13,7 @@ import random
 import string
 from datetime import datetime, timedelta, timezone
 from insight_utils import analyze_parameter_trend, DISCLAIMER
+from report_parser import parse_ocr_text
 
 app = FastAPI(title="MediVault API")
 app.add_middleware(
@@ -183,6 +184,13 @@ def process_report_ocr(
         raw_text = extract_text_from_file(report.file_url, content_type)
         report.ocr_raw_text = raw_text
         report.ocr_status = "processed"
+
+        # Best-effort auto-suggestion — patient still confirms/corrects via /verify
+        suggestion = parse_ocr_text(raw_text)
+        if suggestion:
+            report.parameter_name = suggestion["parameter_name"]
+            report.extracted_value = suggestion["extracted_value"]
+            report.extracted_unit = suggestion["extracted_unit"]
     except Exception as e:
         report.ocr_status = "failed"
         report.ocr_raw_text = f"OCR failed: {str(e)}"

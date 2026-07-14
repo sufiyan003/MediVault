@@ -3,11 +3,11 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 
 // IMPORTANT: Replace this with YOUR laptop's local network IP (same one Expo showed you, e.g. 192.168.100.195)
 // Do NOT use 127.0.0.1 or localhost — your phone can't reach those.
-const API_BASE_URL = 'http://192.168.100.195:8000';
+const API_BASE_URL = 'https://medivault-backend-dlhe.onrender.com/';
 
 const api = axios.create({
   baseURL: API_BASE_URL,
-  timeout: 15000,
+  timeout: 60000,  // 60 seconds — Render free tier cold starts + OCR processing can take a while
 });
 
 // Automatically attach the saved JWT token to every request, if one exists

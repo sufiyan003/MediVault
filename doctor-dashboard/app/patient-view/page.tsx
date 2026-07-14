@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import api from '@/lib/api';
+import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from 'recharts';
 
 type HealthLog = {
   id: number;
@@ -133,18 +134,47 @@ export default function PatientViewPage() {
           {data.health_trends.length === 0 ? (
             <p className="text-gray-400 text-sm">No verified health data yet.</p>
           ) : (
-            data.health_trends.map((trend) => (
-              <div key={trend.parameter_name} className="mb-4 last:mb-0">
-                <p className="font-medium text-gray-700 mb-1">{trend.parameter_name}</p>
-                <div className="flex gap-3 flex-wrap">
-                  {trend.data_points.map((point, idx) => (
-                    <span key={idx} className="bg-blue-50 text-blue-700 text-sm px-3 py-1 rounded-full">
-                      {point.recorded_date}: {point.value} {point.unit}
+            data.health_trends.map((trend) => {
+              const chartData = trend.data_points.map((point) => ({
+                date: point.recorded_date,
+                value: Number(point.value),
+                unit: point.unit || '',
+              }));
+
+              return (
+                <div key={trend.parameter_name} className="mb-8 last:mb-0">
+                  <p className="font-medium text-gray-700 mb-2">
+                    {trend.parameter_name} {chartData[0]?.unit ? `(${chartData[0].unit.replace(/(.+)\1+/, '$1')})` : ''}
+                  </p>
+
+                  {chartData.length === 1 ? (
+                    // Only one data point — chart needs 2+, show it as a single badge instead
+                    <span className="bg-blue-50 text-blue-700 text-sm px-3 py-1 rounded-full">
+                      {chartData[0].date}: {chartData[0].value} {chartData[0].unit}
                     </span>
-                  ))}
+                  ) : (
+                    <ResponsiveContainer width="100%" height={220}>
+                      <LineChart data={chartData} margin={{ top: 10, right: 20, left: 0, bottom: 0 }}>
+                        <CartesianGrid strokeDasharray="3 3" stroke="#eee" />
+                        <XAxis dataKey="date" tick={{ fontSize: 12 }} />
+                        <YAxis
+                        tick={{ fontSize: 12 }}
+                        domain={['dataMin - 10', 'dataMax + 10']}
+                        />
+                        <Tooltip />
+                        <Line
+                          type="monotone"
+                          dataKey="value"
+                          stroke="#1a73e8"
+                          strokeWidth={2}
+                          dot={{ r: 4 }}
+                        />
+                      </LineChart>
+                    </ResponsiveContainer>
+                  )}
                 </div>
-              </div>
-            ))
+              );
+            })
           )}
         </div>
 
