@@ -8,9 +8,21 @@ def _find_number_near(text: str, start_index: int, window: int = 40) -> str | No
     number that looks like a lab result (integer or decimal).
     """
     snippet = text[start_index:start_index + window]
-    # Matches numbers like 118, 118.5, 7.2 — skips numbers glued to words (e.g. "1.73" in eGFR unit)
     match = re.search(r'(?<![a-zA-Z])(\d+\.?\d*)', snippet)
     return match.group(1) if match else None
+
+
+def _find_whole_word(lowered_text: str, alias: str):
+    """
+    Finds an alias only when it appears as a standalone word (or word-like token),
+    not buried inside another word. E.g. "ca" must not match inside "care".
+    Returns (start_index, end_index) or None if no whole-word match is found.
+    """
+    pattern = r'(?<![a-zA-Z])' + re.escape(alias) + r'(?![a-zA-Z])'
+    match = re.search(pattern, lowered_text)
+    if match:
+        return match.start(), match.end()
+    return None
 
 
 def parse_ocr_text(raw_text: str) -> dict | None:
@@ -26,13 +38,18 @@ def parse_ocr_text(raw_text: str) -> dict | None:
     lowered = raw_text.lower()
 
     best_match = None
-    best_match_position = len(lowered)  # prefer earliest match in the document
+    best_match_position = len(lowered)
 
     for param in HEALTH_PARAMETERS:
-        for alias in param["aliases"]:
-            position = lowered.find(alias)
-            if position != -1 and position < best_match_position:
-                value = _find_number_near(raw_text, position + len(alias))
+        # Check longer aliases first so a specific phrase wins over a short abbreviation
+        # that might also technically appear (e.g. prefer "fasting blood glucose" over "fbs").
+        for alias in sorted(param["aliases"], key=len, reverse=True):
+            found = _find_whole_word(lowered, alias)
+            if found is None:
+                continue
+            position, end_position = found
+            if position < best_match_position:
+                value = _find_number_near(raw_text, end_position)
                 if value:
                     best_match = {
                         "parameter_name": param["name"],
