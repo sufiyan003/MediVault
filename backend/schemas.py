@@ -97,5 +97,15 @@ class DoctorPatientView(BaseModel):
     health_logs: List[HealthLogResponse]
     health_trends: List[TrendGroup]
 
+class HealthInsight(BaseModel):
+    parameter_name: str
+    observation_level: str
+    message: str
+    data_points_analyzed: int
+
+class HealthInsightsResponse(BaseModel):
+    insights: List[HealthInsight]
+    disclaimer: str
+
     class Config:
         from_attributes = True

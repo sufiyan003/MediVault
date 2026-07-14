@@ -36,6 +36,7 @@ export default function HealthLogsScreen() {
   const [appointmentDate, setAppointmentDate] = useState('');
   const [notes, setNotes] = useState('');
   const [saving, setSaving] = useState(false);
+  const [editingId, setEditingId] = useState<number | null>(null);
 
   const fetchLogs = async () => {
     setLoading(true);
@@ -62,19 +63,25 @@ export default function HealthLogsScreen() {
     setAppointmentDate('');
     setNotes('');
     setLogType('medication');
+    setEditingId(null);
   };
 
   const handleSave = async () => {
     setSaving(true);
+    const payload = {
+      log_type: logType,
+      medicine_name: logType === 'medication' ? medicineName : null,
+      dosage: logType === 'medication' ? dosage : null,
+      doctor_name: logType === 'appointment' ? doctorName : null,
+      appointment_date: logType === 'appointment' ? appointmentDate : null,
+      notes,
+    };
     try {
-      await api.post('/health-logs', {
-        log_type: logType,
-        medicine_name: logType === 'medication' ? medicineName : null,
-        dosage: logType === 'medication' ? dosage : null,
-        doctor_name: logType === 'appointment' ? doctorName : null,
-        appointment_date: logType === 'appointment' ? appointmentDate : null,
-        notes,
-      });
+      if (editingId !== null) {
+        await api.put(`/health-logs/${editingId}`, payload);
+      } else {
+        await api.post('/health-logs', payload);
+      }
       setModalVisible(false);
       resetForm();
       fetchLogs();
@@ -83,6 +90,17 @@ export default function HealthLogsScreen() {
     } finally {
       setSaving(false);
     }
+  };
+
+  const openEditModal = (item: HealthLog) => {
+    setEditingId(item.id);
+    setLogType(item.log_type as 'medication' | 'appointment');
+    setMedicineName(item.medicine_name || '');
+    setDosage(item.dosage || '');
+    setDoctorName(item.doctor_name || '');
+    setAppointmentDate(item.appointment_date || '');
+    setNotes(item.notes || '');
+    setModalVisible(true);
   };
 
   const handleDelete = (id: number) => {
@@ -122,6 +140,9 @@ export default function HealthLogsScreen() {
         )}
         {item.notes ? <Text style={styles.logNotes}>{item.notes}</Text> : null}
       </View>
+      <TouchableOpacity onPress={() => openEditModal(item)} style={{ marginRight: 12 }}>
+        <Text style={styles.deleteText}>✏️</Text>
+      </TouchableOpacity>
       <TouchableOpacity onPress={() => handleDelete(item.id)}>
         <Text style={styles.deleteText}>🗑️</Text>
       </TouchableOpacity>
@@ -144,14 +165,14 @@ export default function HealthLogsScreen() {
         />
       )}
 
-      <TouchableOpacity style={styles.fab} onPress={() => setModalVisible(true)}>
+      <TouchableOpacity style={styles.fab} onPress={() => { resetForm(); setModalVisible(true); }}>
         <Text style={styles.fabText}>+</Text>
       </TouchableOpacity>
 
       <Modal visible={modalVisible} animationType="slide" transparent>
         <View style={styles.modalOverlay}>
           <View style={styles.modalContent}>
-            <Text style={styles.modalTitle}>Add Health Log</Text>
+            <Text style={styles.modalTitle}>{editingId !== null ? 'Edit Health Log' : 'Add Health Log'}</Text>
 
             <View style={styles.typeToggle}>
               <TouchableOpacity

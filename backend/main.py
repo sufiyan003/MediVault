@@ -12,6 +12,7 @@ from fastapi.middleware.cors import CORSMiddleware
 import random
 import string
 from datetime import datetime, timedelta, timezone
+from insight_utils import analyze_parameter_trend, DISCLAIMER
 
 app = FastAPI(title="MediVault API")
 app.add_middleware(
@@ -342,3 +343,30 @@ def get_patient_data_for_doctor(
         "health_logs": logs,
         "health_trends": trends,
     }
+
+@app.get("/health-insights", response_model=schemas.HealthInsightsResponse)
+def get_health_insights(
+    db: Session = Depends(get_db),
+    current_patient: models.Patient = Depends(get_current_patient),
+):
+    verified_reports = db.query(models.MedicalReport).filter(
+        models.MedicalReport.patient_id == current_patient.id,
+        models.MedicalReport.is_verified == 1,
+    ).order_by(models.MedicalReport.recorded_date.asc()).all()
+
+    grouped = defaultdict(list)
+    for report in verified_reports:
+        grouped[report.parameter_name].append(
+            schemas.TrendPoint(
+                value=report.extracted_value,
+                unit=report.extracted_unit,
+                recorded_date=report.recorded_date,
+                report_id=report.id,
+            )
+        )
+
+    insights = [
+        analyze_parameter_trend(name, points) for name, points in grouped.items()
+    ]
+
+    return {"insights": insights, "disclaimer": DISCLAIMER}
