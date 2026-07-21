@@ -7,7 +7,7 @@ const API_BASE_URL = 'https://medivault-backend-dlhe.onrender.com/';
 
 const api = axios.create({
   baseURL: API_BASE_URL,
-  timeout: 60000,  // 60 seconds — Render free tier cold starts + OCR processing can take a while
+  timeout: 120000,  // 120 seconds — larger multi-parameter reports + cold starts + creating multiple DB rows can take a while
 });
 
 // Automatically attach the saved JWT token to every request, if one exists
