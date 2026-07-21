@@ -2,21 +2,29 @@
 # This module does NOT diagnose any disease. It only:
 #   - compares recent readings to general public reference ranges
 #   - detects trend direction across 1, 2, or 3+ readings
-#   - returns a plain-language observation with a Low/Medium/High level
+#   - returns a plain-language observation with a Low/Normal/High/Critical level
 # It never outputs a disease name or medical diagnosis.
 
 DISCLAIMER = "This is not a medical diagnosis. Consult a healthcare professional."
 
 # General, publicly known reference ranges (not patient-specific medical advice).
 # Keyed to the EXACT parameter_name values used in health_parameters.py, since that's
-# what gets saved on verified reports. Add more entries here as needed — no other
-# code needs to change to support a new parameter's range.
+# what gets saved on verified reports.
+#
+# Each entry defines three boundary numbers that split the range into four bands:
+#   value <  low_threshold                      -> "Low"
+#   low_threshold <= value < normal_threshold    -> "Normal"
+#   normal_threshold <= value < critical_threshold -> "High"
+#   value >= critical_threshold                  -> "Critical"
+#
+# To support a new parameter, just add one entry here with these three numbers —
+# no other code needs to change.
 REFERENCE_RANGES = {
-    "Fasting Blood Glucose": {"normal_max": 99, "elevated_max": 125},   # mg/dL
-    "Random Blood Glucose": {"normal_max": 140, "elevated_max": 199},  # mg/dL
-    "Total Cholesterol": {"normal_max": 199, "elevated_max": 239},     # mg/dL
-    "LDL Cholesterol": {"normal_max": 99, "elevated_max": 159},        # mg/dL
-    "Triglycerides": {"normal_max": 149, "elevated_max": 199},         # mg/dL
+    "Fasting Blood Glucose": {"low_threshold": 70, "normal_threshold": 100, "critical_threshold": 126},  # mg/dL
+    "Random Blood Glucose": {"low_threshold": 70, "normal_threshold": 140, "critical_threshold": 200},   # mg/dL
+    "Total Cholesterol": {"low_threshold": 120, "normal_threshold": 200, "critical_threshold": 240},     # mg/dL
+    "LDL Cholesterol": {"low_threshold": 50, "normal_threshold": 130, "critical_threshold": 190},        # mg/dL
+    "Triglycerides": {"low_threshold": 50, "normal_threshold": 150, "critical_threshold": 500},          # mg/dL
 }
 
 
@@ -40,12 +48,24 @@ def _percent_change(first_value: float, last_value: float) -> float | None:
 def _classify_level(parameter_name: str, latest_value: float | None) -> str:
     ranges = REFERENCE_RANGES.get(parameter_name)
     if latest_value is None or not ranges:
+        return "Normal"  # no known range or no value yet — default to a neutral level
+    if latest_value < ranges["low_threshold"]:
         return "Low"
-    if latest_value > ranges["elevated_max"]:
+    if latest_value < ranges["normal_threshold"]:
+        return "Normal"
+    if latest_value < ranges["critical_threshold"]:
         return "High"
-    if latest_value > ranges["normal_max"]:
-        return "Medium"
-    return "Low"
+    return "Critical"
+
+
+def _level_addendum(level: str) -> str:
+    if level == "Critical":
+        return " This reading is significantly outside the general reference range."
+    if level == "High":
+        return " This reading is above the general reference range."
+    if level == "Low":
+        return " This reading is below the general reference range."
+    return ""
 
 
 def _detect_trend_direction(values: list) -> str:
@@ -71,7 +91,7 @@ def analyze_parameter_trend(parameter_name: str, data_points: list) -> dict:
     if not data_points:
         return {
             "parameter_name": parameter_name,
-            "observation_level": "Low",
+            "observation_level": "Normal",
             "message": f"No verified readings yet for {parameter_name}.",
             "data_points_analyzed": 0,
         }
@@ -81,10 +101,11 @@ def analyze_parameter_trend(parameter_name: str, data_points: list) -> dict:
     count = len(data_points)
 
     level = _classify_level(parameter_name, latest_value)
+    addendum = _level_addendum(level)
 
     # --- Case 1: only one report ---
     if count == 1:
-        message = f"Not enough historical data for {parameter_name}. Upload another report to see a trend."
+        message = f"Not enough historical data for {parameter_name}. Upload another report to see a trend.{addendum}"
         return {
             "parameter_name": parameter_name,
             "observation_level": level,
@@ -98,15 +119,13 @@ def analyze_parameter_trend(parameter_name: str, data_points: list) -> dict:
         if first_value is not None and second_value is not None:
             change = _percent_change(first_value, second_value)
             if change is not None and change > 5:
-                message = f"{parameter_name} has increased by {change:.1f}% compared to your previous reading. This trend suggests continued monitoring."
-                if level == "Low":
-                    level = "Medium"
+                message = f"{parameter_name} has increased by {change:.1f}% compared to your previous reading. This trend suggests continued monitoring.{addendum}"
             elif change is not None and change < -5:
-                message = f"{parameter_name} has decreased by {abs(change):.1f}% compared to your previous reading."
+                message = f"{parameter_name} has decreased by {abs(change):.1f}% compared to your previous reading.{addendum}"
             else:
-                message = f"{parameter_name} has remained stable compared to your previous reading."
+                message = f"{parameter_name} has remained stable compared to your previous reading.{addendum}"
         else:
-            message = f"{parameter_name} reading recorded, but a comparison could not be calculated."
+            message = f"{parameter_name} reading recorded, but a comparison could not be calculated.{addendum}"
         return {
             "parameter_name": parameter_name,
             "observation_level": level,
@@ -117,7 +136,7 @@ def analyze_parameter_trend(parameter_name: str, data_points: list) -> dict:
     # --- Case 3: three or more reports — full trend detection ---
     valid_values = [v for v in values if v is not None]
     if len(valid_values) < 2:
-        message = f"{parameter_name} readings recorded, but a trend could not be calculated."
+        message = f"{parameter_name} readings recorded, but a trend could not be calculated.{addendum}"
         return {
             "parameter_name": parameter_name,
             "observation_level": level,
@@ -130,16 +149,11 @@ def analyze_parameter_trend(parameter_name: str, data_points: list) -> dict:
     change_text = f" (overall change of {change:+.1f}% from first to most recent reading)" if change is not None else ""
 
     if direction == "increasing":
-        message = f"{parameter_name} has shown a gradual increasing trend over previous reports{change_text}. Continue monitoring future reports."
-        if level == "Low":
-            level = "Medium"
+        message = f"{parameter_name} has shown a gradual increasing trend over previous reports{change_text}. Continue monitoring future reports.{addendum}"
     elif direction == "decreasing":
-        message = f"{parameter_name} has shown a gradual decreasing trend over previous reports{change_text}."
+        message = f"{parameter_name} has shown a gradual decreasing trend over previous reports{change_text}.{addendum}"
     else:
-        message = f"{parameter_name} readings have been fluctuating over recent reports, with no consistent increasing or decreasing pattern{change_text}."
-
-    if level == "High":
-        message += " This reading is notably above the general reference range."
+        message = f"{parameter_name} readings have been fluctuating over recent reports, with no consistent increasing or decreasing pattern{change_text}.{addendum}"
 
     return {
         "parameter_name": parameter_name,
