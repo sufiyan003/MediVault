@@ -3,7 +3,10 @@
 import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import api from '@/lib/api';
-import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from 'recharts';
+import {
+  LineChart, Line, BarChart, Bar, Cell,
+  XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer,
+} from 'recharts';
 
 type HealthLog = {
   id: number;
@@ -34,6 +37,14 @@ type PatientData = {
   gender?: string;
   health_logs: HealthLog[];
   health_trends: TrendGroup[];
+};
+
+const LATEST_COLOR = '#1a73e8';
+const PREVIOUS_COLOR = '#a8c7f0';
+type DotRenderProps = {
+  cx?: number;
+  cy?: number;
+  index?: number;
 };
 
 export default function PatientViewPage() {
@@ -140,34 +151,76 @@ export default function PatientViewPage() {
                 value: Number(point.value),
                 unit: point.unit || '',
               }));
+              const lastIndex = chartData.length - 1;
 
               return (
                 <div key={trend.parameter_name} className="mb-8 last:mb-0">
-                  <p className="font-medium text-gray-700 mb-2">
-                    {trend.parameter_name} {chartData[0]?.unit ? `(${chartData[0].unit.replace(/(.+)\1+/, '$1')})` : ''}
-                  </p>
+                  <div className="flex items-center justify-between mb-2">
+                    <p className="font-medium text-gray-700">
+                      {trend.parameter_name} {chartData[0]?.unit ? `(${chartData[0].unit.replace(/(.+)\1+/, '$1')})` : ''}
+                    </p>
+                    {chartData.length >= 2 && (
+                      <div className="flex items-center gap-3 text-xs text-gray-500">
+                        <span className="flex items-center gap-1">
+                          <span className="inline-block w-2.5 h-2.5 rounded-sm" style={{ backgroundColor: PREVIOUS_COLOR }} />
+                          Previous
+                        </span>
+                        <span className="flex items-center gap-1">
+                          <span className="inline-block w-2.5 h-2.5 rounded-sm" style={{ backgroundColor: LATEST_COLOR }} />
+                          Latest
+                        </span>
+                      </div>
+                    )}
+                  </div>
 
                   {chartData.length === 1 ? (
                     // Only one data point — chart needs 2+, show it as a single badge instead
                     <span className="bg-blue-50 text-blue-700 text-sm px-3 py-1 rounded-full">
                       {chartData[0].date}: {chartData[0].value} {chartData[0].unit}
                     </span>
+                  ) : chartData.length <= 5 ? (
+                    // Small dataset (2-5 points): bar chart makes individual readings easier to compare
+                    <ResponsiveContainer width="100%" height={220}>
+                      <BarChart data={chartData} margin={{ top: 10, right: 20, left: 0, bottom: 0 }}>
+                        <CartesianGrid strokeDasharray="3 3" stroke="#eee" />
+                        <XAxis dataKey="date" tick={{ fontSize: 12 }} />
+                        <YAxis tick={{ fontSize: 12 }} domain={[0, 'dataMax + 20']} />
+                        <Tooltip />
+                        <Bar dataKey="value" radius={[4, 4, 0, 0]}>
+                          {chartData.map((_entry, index) => (
+                            <Cell key={index} fill={index === lastIndex ? LATEST_COLOR : PREVIOUS_COLOR} />
+                          ))}
+                        </Bar>
+                      </BarChart>
+                    </ResponsiveContainer>
                   ) : (
+                    // Larger dataset (6+ points): line chart shows the overall curve more clearly
                     <ResponsiveContainer width="100%" height={220}>
                       <LineChart data={chartData} margin={{ top: 10, right: 20, left: 0, bottom: 0 }}>
                         <CartesianGrid strokeDasharray="3 3" stroke="#eee" />
                         <XAxis dataKey="date" tick={{ fontSize: 12 }} />
-                        <YAxis
-                        tick={{ fontSize: 12 }}
-                        domain={['dataMin - 10', 'dataMax + 10']}
-                        />
+                        <YAxis tick={{ fontSize: 12 }} domain={['dataMin - 10', 'dataMax + 10']} />
                         <Tooltip />
                         <Line
                           type="monotone"
                           dataKey="value"
-                          stroke="#1a73e8"
+                          stroke={LATEST_COLOR}
                           strokeWidth={2}
-                          dot={{ r: 4 }}
+                          dot={(props: DotRenderProps) => {
+                            const { cx, cy, index } = props;
+                            const isLatest = index === lastIndex;
+                            return (
+                              <circle
+                                key={`dot-${index}`}
+                                cx={cx}
+                                cy={cy}
+                                r={isLatest ? 6 : 4}
+                                fill={isLatest ? LATEST_COLOR : PREVIOUS_COLOR}
+                                stroke={isLatest ? '#0d47a1' : LATEST_COLOR}
+                                strokeWidth={1}
+                              />
+                            );
+                          }}
                         />
                       </LineChart>
                     </ResponsiveContainer>

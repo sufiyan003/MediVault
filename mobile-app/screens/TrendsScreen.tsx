@@ -33,6 +33,55 @@ type HealthInsight = {
 };
 
 const screenWidth = Dimensions.get('window').width;
+const BAR_CHART_HEIGHT = 180;
+
+// react-native-chart-kit's BarChart cannot color individual bars, so for small
+// datasets (2-5 points) we render a lightweight custom bar view instead, giving
+// full control to highlight the latest reading distinctly from earlier ones.
+function CustomBarChart({ dataPoints }: { dataPoints: TrendPoint[] }) {
+  const numericValues = dataPoints.map((p) => parseFloat(p.value) || 0);
+  const maxValue = Math.max(...numericValues, 1);
+  const lastIndex = dataPoints.length - 1;
+
+  return (
+    <View style={styles.barChartWrapper}>
+      <View style={styles.barChartRow}>
+        {dataPoints.map((point, index) => {
+          const value = numericValues[index];
+          const barHeight = Math.max((value / maxValue) * BAR_CHART_HEIGHT, 4);
+          const isLatest = index === lastIndex;
+          return (
+            <View key={point.report_id} style={styles.barColumn}>
+              <Text style={styles.barValueLabel}>{point.value}</Text>
+              <View
+                style={[
+                  styles.bar,
+                  {
+                    height: barHeight,
+                    backgroundColor: isLatest ? '#1a73e8' : '#a8c7f0',
+                  },
+                ]}
+              />
+              <Text style={[styles.barDateLabel, isLatest && styles.barDateLabelLatest]}>
+                {point.recorded_date.slice(5)}
+              </Text>
+            </View>
+          );
+        })}
+      </View>
+      <View style={styles.barLegendRow}>
+        <View style={styles.legendItem}>
+          <View style={[styles.legendSwatch, { backgroundColor: '#a8c7f0' }]} />
+          <Text style={styles.legendText}>Previous</Text>
+        </View>
+        <View style={styles.legendItem}>
+          <View style={[styles.legendSwatch, { backgroundColor: '#1a73e8' }]} />
+          <Text style={styles.legendText}>Latest</Text>
+        </View>
+      </View>
+    </View>
+  );
+}
 
 export default function TrendsScreen() {
   const [trends, setTrends] = useState<TrendGroup[]>([]);
@@ -102,9 +151,10 @@ export default function TrendsScreen() {
   };
 
   const levelColor = (level: string) => {
-    if (level === 'High') return { bg: '#fdecea', text: '#c62828' };
-    if (level === 'Medium') return { bg: '#fff8e1', text: '#f57f17' };
-    return { bg: '#e8f5e9', text: '#2e7d32' };
+    if (level === 'Critical') return { bg: '#fdecea', text: '#b71c1c' };
+    if (level === 'High') return { bg: '#fff3e0', text: '#e65100' };
+    if (level === 'Low') return { bg: '#e3f2fd', text: '#1565c0' };
+    return { bg: '#e8f5e9', text: '#2e7d32' }; // Normal
   };
 
   useFocusEffect(
@@ -153,6 +203,8 @@ export default function TrendsScreen() {
       {trends.map((group) => {
         const numericValues = group.data_points.map((p) => parseFloat(p.value) || 0);
         const labels = group.data_points.map((p) => p.recorded_date.slice(5)); // MM-DD
+        const pointCount = group.data_points.length;
+        const lastIndex = pointCount - 1;
 
         return (
           <View key={group.parameter_name} style={styles.card}>
@@ -166,32 +218,46 @@ export default function TrendsScreen() {
               </TouchableOpacity>
             </View>
 
-            {group.data_points.length > 1 ? (
-              <LineChart
-                data={{
-                  labels,
-                  datasets: [{ data: numericValues }],
-                }}
-                width={screenWidth - 64}
-                height={200}
-                yAxisSuffix=""
-                chartConfig={{
-                  backgroundColor: '#fff',
-                  backgroundGradientFrom: '#fff',
-                  backgroundGradientTo: '#fff',
-                  decimalPlaces: 1,
-                  color: (opacity = 1) => `rgba(26, 115, 232, ${opacity})`,
-                  labelColor: (opacity = 1) => `rgba(50, 50, 50, ${opacity})`,
-                  propsForDots: { r: '4', strokeWidth: '2', stroke: '#1a73e8' },
-                }}
-                bezier
-                style={{ borderRadius: 12 }}
-              />
-            ) : (
+            {pointCount === 1 && (
               <Text style={styles.singlePointText}>
                 Only one reading so far: {group.data_points[0].value}{' '}
                 {group.data_points[0].unit} on {group.data_points[0].recorded_date}
               </Text>
+            )}
+
+            {pointCount >= 2 && pointCount <= 5 && (
+              <CustomBarChart dataPoints={group.data_points} />
+            )}
+
+            {pointCount >= 6 && (
+              <View>
+                <LineChart
+                  data={{
+                    labels,
+                    datasets: [{ data: numericValues }],
+                  }}
+                  width={screenWidth - 64}
+                  height={200}
+                  yAxisSuffix=""
+                  chartConfig={{
+                    backgroundColor: '#fff',
+                    backgroundGradientFrom: '#fff',
+                    backgroundGradientTo: '#fff',
+                    decimalPlaces: 1,
+                    color: (opacity = 1) => `rgba(168, 199, 240, ${opacity})`,
+                    labelColor: (opacity = 1) => `rgba(50, 50, 50, ${opacity})`,
+                    propsForDots: { r: '4', strokeWidth: '2', stroke: '#a8c7f0' },
+                  }}
+                  bezier
+                  style={{ borderRadius: 12 }}
+                />
+                <View style={styles.latestBadge}>
+                  <View style={styles.latestBadgeDot} />
+                  <Text style={styles.latestBadgeText}>
+                    Latest: {group.data_points[lastIndex].value} {group.data_points[lastIndex].unit}
+                  </Text>
+                </View>
+              </View>
             )}
 
             <View style={styles.pointsList}>
@@ -241,4 +307,26 @@ const styles = StyleSheet.create({
   insightLevel: { fontSize: 13, fontWeight: '700' },
   insightMessage: { fontSize: 13, lineHeight: 18 },
   disclaimer: { fontSize: 11, color: '#999', fontStyle: 'italic', marginTop: 4, textAlign: 'center' },
+  // Custom bar chart styles
+  barChartWrapper: { marginTop: 8 },
+  barChartRow: {
+    flexDirection: 'row',
+    alignItems: 'flex-end',
+    justifyContent: 'space-around',
+    height: BAR_CHART_HEIGHT + 40,
+    paddingTop: 20,
+  },
+  barColumn: { alignItems: 'center', flex: 1 },
+  bar: { width: 28, borderRadius: 6 },
+  barValueLabel: { fontSize: 11, color: '#555', marginBottom: 4, fontWeight: '600' },
+  barDateLabel: { fontSize: 11, color: '#999', marginTop: 6 },
+  barDateLabelLatest: { color: '#1a73e8', fontWeight: '700' },
+  barLegendRow: { flexDirection: 'row', justifyContent: 'center', gap: 20, marginTop: 8 },
+  legendItem: { flexDirection: 'row', alignItems: 'center', gap: 6 },
+  legendSwatch: { width: 10, height: 10, borderRadius: 3 },
+  legendText: { fontSize: 11, color: '#777' },
+  // Latest-reading highlight badge (shown under the line chart for 6+ point trends)
+  latestBadge: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', marginTop: 8, gap: 6 },
+  latestBadgeDot: { width: 8, height: 8, borderRadius: 4, backgroundColor: '#1a73e8' },
+  latestBadgeText: { fontSize: 12, color: '#1a73e8', fontWeight: '600' },
 });
