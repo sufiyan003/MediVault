@@ -1,4 +1,4 @@
-from fastapi import FastAPI, Depends, HTTPException, UploadFile, File
+from fastapi import FastAPI, Depends, HTTPException, UploadFile, File, Form
 from storage_utils import upload_file_to_storage
 from sqlalchemy import text
 from sqlalchemy.orm import Session
@@ -133,6 +133,7 @@ MAX_FILE_SIZE = 10 * 1024 * 1024  # 10 MB, matches our Supabase bucket limit
 @app.post("/reports/upload", response_model=schemas.MedicalReportResponse)
 async def upload_report(
     file: UploadFile = File(...),
+    report_category: str = Form("Lab Report"),
     db: Session = Depends(get_db),
     current_patient: models.Patient = Depends(get_current_patient),
 ):
@@ -150,6 +151,7 @@ async def upload_report(
         file_url=file_url,
         original_filename=file.filename,
         ocr_status="pending",
+        report_category=report_category,
     )
     db.add(new_report)
     db.commit()
@@ -278,6 +280,19 @@ def delete_report_datapoint(
     db.delete(report)
     db.commit()
     return {"detail": "Data point deleted"}
+
+@app.get("/reports", response_model=List[schemas.ReportListItem])
+def list_reports(
+    category: str = None,
+    db: Session = Depends(get_db),
+    current_patient: models.Patient = Depends(get_current_patient),
+):
+    query = db.query(models.MedicalReport).filter(
+        models.MedicalReport.patient_id == current_patient.id
+    )
+    if category:
+        query = query.filter(models.MedicalReport.report_category == category)
+    return query.order_by(models.MedicalReport.created_at.desc()).all()
 
 @app.delete("/health-trends/{parameter_name}")
 def delete_parameter_trend(
@@ -456,3 +471,33 @@ def get_health_insights(
     ]
 
     return {"insights": insights, "disclaimer": DISCLAIMER}
+
+@app.post("/prescriptions", response_model=schemas.PrescriptionResponse)
+def create_prescription(
+    data: schemas.PrescriptionCreate,
+    db: Session = Depends(get_db),
+    patient: models.Patient = Depends(get_current_doctor_session),
+):
+    new_prescription = models.Prescription(
+        patient_id=patient.id,
+        doctor_name=data.doctor_name,
+        medicines=data.medicines,
+        dosage=data.dosage,
+        instructions=data.instructions,
+        notes=data.notes,
+        prescription_date=data.prescription_date,
+    )
+    db.add(new_prescription)
+    db.commit()
+    db.refresh(new_prescription)
+    return new_prescription
+
+
+@app.get("/prescriptions", response_model=List[schemas.PrescriptionResponse])
+def list_prescriptions(
+    db: Session = Depends(get_db),
+    current_patient: models.Patient = Depends(get_current_patient),
+):
+    return db.query(models.Prescription).filter(
+        models.Prescription.patient_id == current_patient.id
+    ).order_by(models.Prescription.created_at.desc()).all()

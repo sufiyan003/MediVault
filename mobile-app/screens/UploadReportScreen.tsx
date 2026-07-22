@@ -15,25 +15,32 @@ import * as DocumentPicker from 'expo-document-picker';
 import api from '../services/api';
 import { HEALTH_PARAMETERS } from '../services/healthParameters';
 
-type ReportEntry = {
-  reportId: number;
-  parameterName: string;
-  searchQuery: string;
-  showCustomInput: boolean;
-  extractedValue: string;
-  extractedUnit: string;
-  recordedDate: string;
-  verifying: boolean;
-  verified: boolean;
-};
+const REPORT_CATEGORIES = [
+  'Lab Report',
+  'Prescription',
+  'X-Ray',
+  'MRI',
+  'CT Scan',
+  'Ultrasound',
+  'Other',
+];
 
 export default function UploadReportScreen() {
   const [selectedFile, setSelectedFile] = useState<any>(null);
   const [previewUri, setPreviewUri] = useState<string | null>(null);
   const [uploading, setUploading] = useState(false);
   const [processingOcr, setProcessingOcr] = useState(false);
+  const [reportId, setReportId] = useState<number | null>(null);
   const [ocrText, setOcrText] = useState<string | null>(null);
-  const [entries, setEntries] = useState<ReportEntry[]>([]);
+  const [reportCategory, setReportCategory] = useState('Lab Report');
+  const [parameterName, setParameterName] = useState('');
+  const [showCustomInput, setShowCustomInput] = useState(false);
+  const [searchQuery, setSearchQuery] = useState('');
+  const [extractedValue, setExtractedValue] = useState('');
+  const [extractedUnit, setExtractedUnit] = useState('');
+  const [recordedDate, setRecordedDate] = useState('');
+  const [verifying, setVerifying] = useState(false);
+  const [verified, setVerified] = useState(false);
 
   const pickImage = async () => {
     const permission = await ImagePicker.requestMediaLibraryPermissionsAsync();
@@ -93,8 +100,16 @@ export default function UploadReportScreen() {
   };
 
   const resetUploadState = () => {
+    setReportId(null);
     setOcrText(null);
-    setEntries([]);
+    setParameterName('');
+    setExtractedValue('');
+    setExtractedUnit('');
+    setRecordedDate('');
+    setVerified(false);
+    setShowCustomInput(false);
+    setSearchQuery('');
+    setReportCategory('Lab Report');
   };
 
   const handleUpload = async () => {
@@ -110,12 +125,20 @@ export default function UploadReportScreen() {
         name: selectedFile.name,
         type: selectedFile.type,
       } as any);
+      formData.append('report_category', reportCategory);
 
       const response = await api.post('/reports/upload', formData, {
         headers: { 'Content-Type': 'multipart/form-data' },
       });
-      Alert.alert('Uploaded', 'Report uploaded successfully. Now processing OCR...');
-      await handleProcessOcr(response.data.id);
+      setReportId(response.data.id);
+
+      if (reportCategory === 'Lab Report') {
+        Alert.alert('Uploaded', 'Report uploaded successfully. Now processing OCR...');
+        await handleProcessOcr(response.data.id);
+      } else {
+        setVerified(true); // reuses existing "success" UI state to show a done message
+        Alert.alert('Uploaded', `${reportCategory} saved successfully. View it anytime in My Reports.`);
+      }
     } catch (error: any) {
       Alert.alert('Upload Failed', error.response?.data?.detail || 'Something went wrong.');
     } finally {
@@ -127,23 +150,15 @@ export default function UploadReportScreen() {
     setProcessingOcr(true);
     try {
       const response = await api.post(`/reports/${id}/process-ocr`);
-      const reportList = response.data as any[]; // backend now returns a list
+      setOcrText(response.data.ocr_raw_text);
 
-      setOcrText(reportList[0]?.ocr_raw_text || '');
-
-      const newEntries: ReportEntry[] = reportList.map((r) => ({
-        reportId: r.id,
-        parameterName: r.parameter_name || '',
-        searchQuery: r.parameter_name || '',
-        showCustomInput: false,
-        extractedValue: r.extracted_value || '',
-        extractedUnit: r.extracted_unit || '',
-        recordedDate: r.recorded_date || '',
-        verifying: false,
-        verified: false,
-      }));
-
-      setEntries(newEntries);
+      // Auto-fill from backend's best-effort suggestion — patient still confirms/edits below
+      if (response.data.parameter_name) {
+        setParameterName(response.data.parameter_name);
+        setSearchQuery(response.data.parameter_name);
+        setExtractedValue(response.data.extracted_value || '');
+        setExtractedUnit(response.data.extracted_unit || '');
+      }
     } catch (error: any) {
       Alert.alert('OCR Failed', 'Could not process the document.');
     } finally {
@@ -151,52 +166,61 @@ export default function UploadReportScreen() {
     }
   };
 
-  const updateEntry = (reportId: number, changes: Partial<ReportEntry>) => {
-    setEntries((prev) =>
-      prev.map((e) => (e.reportId === reportId ? { ...e, ...changes } : e))
-    );
-  };
-
-  const handleVerify = async (entry: ReportEntry) => {
-    if (!entry.parameterName || !entry.extractedValue || !entry.recordedDate) {
+  const handleVerify = async () => {
+    if (!parameterName || !extractedValue || !recordedDate) {
       Alert.alert('Missing fields', 'Please fill in parameter name, value, and date.');
       return;
     }
-    updateEntry(entry.reportId, { verifying: true });
+    setVerifying(true);
     try {
-      await api.put(`/reports/${entry.reportId}/verify`, {
-        parameter_name: entry.parameterName,
-        extracted_value: entry.extractedValue,
-        extracted_unit: entry.extractedUnit,
-        recorded_date: entry.recordedDate,
+      await api.put(`/reports/${reportId}/verify`, {
+        parameter_name: parameterName,
+        extracted_value: extractedValue,
+        extracted_unit: extractedUnit,
+        recorded_date: recordedDate,
       });
-      updateEntry(entry.reportId, { verified: true, verifying: false });
+      setVerified(true);
+      Alert.alert('Saved', 'Report verified and added to your health trends.');
     } catch (error: any) {
-      console.log('VERIFY ERROR:', JSON.stringify(error, null, 2));
+      console.log('UPLOAD ERROR:', JSON.stringify(error, null, 2));
       Alert.alert(
-        'Save Failed',
+        'Upload Failed',
         error.response?.data?.detail || error.message || 'Something went wrong.'
       );
-      updateEntry(entry.reportId, { verifying: false });
+    } finally {
+      setVerifying(false);
     }
   };
-
-  const allVerified = entries.length > 0 && entries.every((e) => e.verified);
 
   return (
     <ScrollView style={styles.container} contentContainerStyle={{ padding: 20 }}>
       <Text style={styles.title}>Upload a Medical Report</Text>
       <Text style={styles.subtitle}>Take a photo, pick an image, or upload a PDF</Text>
 
+      <Text style={styles.fieldLabel}>Report Type</Text>
+      <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginBottom: 16 }}>
+        {REPORT_CATEGORIES.map((cat) => (
+          <TouchableOpacity
+            key={cat}
+            style={[styles.categoryChip, reportCategory === cat && styles.categoryChipActive]}
+            onPress={() => setReportCategory(cat)}
+          >
+            <Text style={reportCategory === cat ? styles.categoryChipTextActive : styles.categoryChipText}>
+              {cat}
+            </Text>
+          </TouchableOpacity>
+        ))}
+      </ScrollView>
+
       <View style={styles.buttonRow}>
         <TouchableOpacity style={styles.pickButton} onPress={takePhoto}>
-          <Text style={styles.pickButtonText}>📷 Camera</Text>
+          <Text style={styles.pickButtonText} numberOfLines={1} adjustsFontSizeToFit>📷 Camera</Text>
         </TouchableOpacity>
         <TouchableOpacity style={styles.pickButton} onPress={pickImage}>
-          <Text style={styles.pickButtonText}>🖼️ Gallery</Text>
+          <Text style={styles.pickButtonText} numberOfLines={1} adjustsFontSizeToFit>🖼️ Gallery</Text>
         </TouchableOpacity>
         <TouchableOpacity style={styles.pickButton} onPress={pickDocument}>
-          <Text style={styles.pickButtonText}>📄 PDF</Text>
+          <Text style={styles.pickButtonText} numberOfLines={1} adjustsFontSizeToFit>📄 PDF</Text>
         </TouchableOpacity>
       </View>
 
@@ -212,7 +236,7 @@ export default function UploadReportScreen() {
           {uploading ? (
             <ActivityIndicator color="#fff" />
           ) : (
-            <Text style={styles.uploadButtonText}>Upload & Extract Text</Text>
+            <Text style={styles.uploadButtonText}>Upload{reportCategory === 'Lab Report' ? ' & Extract Text' : ''}</Text>
           )}
         </TouchableOpacity>
       )}
@@ -224,135 +248,120 @@ export default function UploadReportScreen() {
         </View>
       )}
 
-      {ocrText !== null && (
+      {reportCategory === 'Lab Report' && ocrText !== null && (
         <View style={styles.resultBox}>
           <Text style={styles.resultTitle}>Extracted Text (Raw)</Text>
           <Text style={styles.resultText}>{ocrText || '(No text detected)'}</Text>
         </View>
       )}
 
-      {entries.length > 0 && (
-        <Text style={styles.detectedCountText}>
-          {entries.length > 1
-            ? `We detected ${entries.length} values in this report. Review each below.`
-            : 'We detected 1 value in this report. Review it below.'}
-        </Text>
-      )}
-
-      {entries.map((entry, index) => (
-        <View key={entry.reportId} style={styles.verifyBox}>
-          <Text style={styles.resultTitle}>
-            {entries.length > 1 ? `Value ${index + 1}` : 'Confirm the Health Value'}
+      {reportCategory === 'Lab Report' && ocrText !== null && !verified && (
+        <View style={styles.verifyBox}>
+          <Text style={styles.resultTitle}>Confirm the Health Value</Text>
+          <Text style={styles.verifyHint}>
+            {parameterName
+              ? 'We detected this value automatically. Please review and confirm, or edit if anything looks wrong.'
+              : 'Review the text above and enter the correct value below (fix any OCR mistakes).'}
           </Text>
 
-          {entry.verified ? (
-            <View style={styles.successBoxInline}>
-              <Text style={styles.successText}>
-                ✅ Saved: {entry.parameterName} — {entry.extractedValue} {entry.extractedUnit}
-              </Text>
-            </View>
-          ) : (
-            <>
-              <Text style={styles.fieldLabel}>Parameter</Text>
-              <TextInput
-                style={styles.input}
-                placeholder="Search (e.g. glucose, cholesterol, TSH)"
-                value={entry.searchQuery}
-                onChangeText={(text) =>
-                  updateEntry(entry.reportId, { searchQuery: text, showCustomInput: false })
-                }
-              />
+          <Text style={styles.fieldLabel}>Parameter</Text>
+          <TextInput
+            style={styles.input}
+            placeholder="Search (e.g. glucose, cholesterol, TSH)"
+            value={searchQuery}
+            onChangeText={(text) => {
+              setSearchQuery(text);
+              setShowCustomInput(false);
+            }}
+          />
 
-              {entry.searchQuery.length > 0 && (
-                <View style={styles.paramList}>
-                  {HEALTH_PARAMETERS.filter((p) =>
-                    p.name.toLowerCase().includes(entry.searchQuery.toLowerCase())
-                  )
-                    .slice(0, 6)
-                    .map((param) => (
-                      <TouchableOpacity
-                        key={param.name}
-                        style={styles.paramRow}
-                        onPress={() =>
-                          updateEntry(entry.reportId, {
-                            parameterName: param.name,
-                            extractedUnit: param.unit,
-                            searchQuery: param.name,
-                            showCustomInput: false,
-                          })
-                        }
-                      >
-                        <Text style={styles.paramRowText}>{param.name}</Text>
-                        <Text style={styles.paramRowUnit}>{param.unit}</Text>
-                      </TouchableOpacity>
-                    ))}
+          {searchQuery.length > 0 && (
+            <View style={styles.paramList}>
+              {HEALTH_PARAMETERS.filter((p) =>
+                p.name.toLowerCase().includes(searchQuery.toLowerCase())
+              )
+                .slice(0, 6)
+                .map((param) => (
                   <TouchableOpacity
+                    key={param.name}
                     style={styles.paramRow}
-                    onPress={() =>
-                      updateEntry(entry.reportId, { showCustomInput: true, parameterName: '' })
-                    }
+                    onPress={() => {
+                      setParameterName(param.name);
+                      setExtractedUnit(param.unit);
+                      setSearchQuery(param.name);
+                      setShowCustomInput(false);
+                    }}
                   >
-                    <Text style={[styles.paramRowText, { color: '#1a73e8' }]}>
-                      ➕ Not listed — enter manually
-                    </Text>
+                    <Text style={styles.paramRowText}>{param.name}</Text>
+                    <Text style={styles.paramRowUnit}>{param.unit}</Text>
                   </TouchableOpacity>
-                </View>
-              )}
-
-              {entry.parameterName !== '' && !entry.showCustomInput && (
-                <Text style={styles.selectedParamText}>Selected: {entry.parameterName}</Text>
-              )}
-
-              {entry.showCustomInput && (
-                <TextInput
-                  style={styles.input}
-                  placeholder="Enter parameter name"
-                  value={entry.parameterName}
-                  onChangeText={(text) => updateEntry(entry.reportId, { parameterName: text })}
-                />
-              )}
-
-              <View style={{ flexDirection: 'row', gap: 10 }}>
-                <TextInput
-                  style={[styles.input, { flex: 1 }]}
-                  placeholder="Value (e.g. 120)"
-                  value={entry.extractedValue}
-                  onChangeText={(text) => updateEntry(entry.reportId, { extractedValue: text })}
-                  keyboardType="numeric"
-                />
-                <TextInput
-                  style={[styles.input, { flex: 1 }]}
-                  placeholder="Unit (e.g. mg/dL)"
-                  value={entry.extractedUnit}
-                  onChangeText={(text) => updateEntry(entry.reportId, { extractedUnit: text })}
-                />
-              </View>
-              <TextInput
-                style={styles.input}
-                placeholder="Date (YYYY-MM-DD)"
-                value={entry.recordedDate}
-                onChangeText={(text) => updateEntry(entry.reportId, { recordedDate: text })}
-              />
-
+                ))}
               <TouchableOpacity
-                style={styles.uploadButton}
-                onPress={() => handleVerify(entry)}
-                disabled={entry.verifying}
+                style={styles.paramRow}
+                onPress={() => {
+                  setShowCustomInput(true);
+                  setParameterName('');
+                }}
               >
-                {entry.verifying ? (
-                  <ActivityIndicator color="#fff" />
-                ) : (
-                  <Text style={styles.uploadButtonText}>Confirm & Save</Text>
-                )}
+                <Text style={[styles.paramRowText, { color: '#1a73e8' }]}>
+                  ➕ Not listed — enter manually
+                </Text>
               </TouchableOpacity>
-            </>
+            </View>
           )}
-        </View>
-      ))}
 
-      {allVerified && (
+          {parameterName !== '' && !showCustomInput && (
+            <Text style={styles.selectedParamText}>Selected: {parameterName}</Text>
+          )}
+
+          {showCustomInput && (
+            <TextInput
+              style={styles.input}
+              placeholder="Enter parameter name"
+              value={parameterName}
+              onChangeText={setParameterName}
+            />
+          )}
+
+          <View style={{ flexDirection: 'row', gap: 10 }}>
+            <TextInput
+              style={[styles.input, { flex: 1 }]}
+              placeholder="Value (e.g. 120)"
+              value={extractedValue}
+              onChangeText={setExtractedValue}
+              keyboardType="numeric"
+            />
+            <TextInput
+              style={[styles.input, { flex: 1 }]}
+              placeholder="Unit (e.g. mg/dL)"
+              value={extractedUnit}
+              onChangeText={setExtractedUnit}
+            />
+          </View>
+          <TextInput
+            style={styles.input}
+            placeholder="Date (YYYY-MM-DD)"
+            value={recordedDate}
+            onChangeText={setRecordedDate}
+          />
+
+          <TouchableOpacity style={styles.uploadButton} onPress={handleVerify} disabled={verifying}>
+            {verifying ? (
+              <ActivityIndicator color="#fff" />
+            ) : (
+              <Text style={styles.uploadButtonText}>Confirm & Save</Text>
+            )}
+          </TouchableOpacity>
+        </View>
+      )}
+
+      {verified && (
         <View style={styles.successBox}>
-          <Text style={styles.successText}>✅ All values saved! Check Health Trends to see them plotted.</Text>
+          <Text style={styles.successText}>
+            {reportCategory === 'Lab Report'
+              ? '✅ Saved! Check Health Trends to see it plotted.'
+              : `✅ ${reportCategory} saved! View it anytime in My Reports.`}
+          </Text>
         </View>
       )}
     </ScrollView>
@@ -366,9 +375,7 @@ const styles = StyleSheet.create({
   buttonRow: { flexDirection: 'row', gap: 10, marginBottom: 20 },
   verifyBox: { backgroundColor: '#fff', borderRadius: 10, padding: 16, marginTop: 16 },
   verifyHint: { fontSize: 13, color: '#777', marginBottom: 12 },
-  detectedCountText: { fontSize: 13, color: '#1a73e8', fontWeight: '600', marginTop: 16 },
   successBox: { backgroundColor: '#e6f4ea', borderRadius: 10, padding: 16, marginTop: 16 },
-  successBoxInline: { backgroundColor: '#e6f4ea', borderRadius: 8, padding: 12 },
   successText: { color: '#2e7d32', fontWeight: '600', textAlign: 'center' },
   pickButton: {
     flex: 1,
@@ -379,7 +386,7 @@ const styles = StyleSheet.create({
     padding: 12,
     alignItems: 'center',
   },
-  pickButtonText: { color: '#1a73e8', fontWeight: '600', fontSize: 13 },
+  pickButtonText: { color: '#1a73e8', fontWeight: '600', fontSize: 13, textAlign: 'center' },
   preview: { width: '100%', height: 200, borderRadius: 10, marginBottom: 16, backgroundColor: '#eee' },
   fileName: { fontSize: 14, color: '#333', marginBottom: 16 },
   uploadButton: {
@@ -395,6 +402,7 @@ const styles = StyleSheet.create({
   resultBox: { backgroundColor: '#fff', borderRadius: 10, padding: 16, marginTop: 8 },
   resultTitle: { fontSize: 15, fontWeight: '600', marginBottom: 8, color: '#1a1a1a' },
   resultText: { fontSize: 13, color: '#555', lineHeight: 20 },
+  nextStepHint: { marginTop: 12, fontSize: 13, color: '#1a73e8', fontWeight: '600' },
 
   input: {
     backgroundColor: '#f5f7fa',
@@ -412,4 +420,9 @@ const styles = StyleSheet.create({
   paramRowText: { fontSize: 14, color: '#1a1a1a' },
   paramRowUnit: { fontSize: 12, color: '#999' },
   selectedParamText: { fontSize: 13, color: '#2e7d32', fontWeight: '600', marginBottom: 12 },
+
+  categoryChip: { borderWidth: 1, borderColor: '#1a73e8', borderRadius: 20, paddingVertical: 8, paddingHorizontal: 14, marginRight: 8 },
+  categoryChipActive: { backgroundColor: '#1a73e8' },
+  categoryChipText: { color: '#1a73e8', fontSize: 13, fontWeight: '600' },
+  categoryChipTextActive: { color: '#fff', fontSize: 13, fontWeight: '600' },
 });

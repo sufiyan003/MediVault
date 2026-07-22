@@ -58,7 +58,8 @@ class MedicalReportResponse(BaseModel):
     parameter_name: Optional[str] = None
     recorded_date: Optional[str] = None
     is_verified: int
-    created_at: datetime    
+    created_at: datetime 
+    report_category: str = "Lab Report"   
 
 class ReportVerify(BaseModel):
     parameter_name: str = Field(..., min_length=1, max_length=50, description="e.g. Blood Glucose, Blood Pressure, Cholesterol")
@@ -106,6 +107,34 @@ class HealthInsight(BaseModel):
 class HealthInsightsResponse(BaseModel):
     insights: List[HealthInsight]
     disclaimer: str
+
+class ReportListItem(BaseModel):
+    id: int
+    file_url: str
+    original_filename: str
+    report_category: str
+    is_verified: int
+    created_at: datetime
+
+
+class PrescriptionCreate(BaseModel):
+    doctor_name: str
+    medicines: str
+    dosage: Optional[str] = None
+    instructions: Optional[str] = None
+    notes: Optional[str] = None
+    prescription_date: str
+
+
+class PrescriptionResponse(BaseModel):
+    id: int
+    doctor_name: str
+    medicines: str
+    dosage: Optional[str] = None
+    instructions: Optional[str] = None
+    notes: Optional[str] = None
+    prescription_date: str
+    created_at: datetime
 
     class Config:
         from_attributes = True

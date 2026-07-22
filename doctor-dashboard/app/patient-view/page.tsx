@@ -54,6 +54,15 @@ export default function PatientViewPage() {
   const [timeLeft, setTimeLeft] = useState<number>(0);
   const router = useRouter();
 
+  const [showPrescriptionForm, setShowPrescriptionForm] = useState(false);
+  const [rxDoctorName, setRxDoctorName] = useState('');
+  const [rxMedicines, setRxMedicines] = useState('');
+  const [rxDosage, setRxDosage] = useState('');
+  const [rxInstructions, setRxInstructions] = useState('');
+  const [rxNotes, setRxNotes] = useState('');
+  const [rxDate, setRxDate] = useState('');
+  const [rxSaving, setRxSaving] = useState(false);
+
   const handleSessionExpired = () => {
     sessionStorage.clear();
     alert('Your 25-minute access session has expired.');
@@ -110,6 +119,41 @@ export default function PatientViewPage() {
     const minutes = Math.floor(totalSeconds / 60);
     const seconds = totalSeconds % 60;
     return `${minutes}:${seconds.toString().padStart(2, '0')}`;
+  };
+
+  const handleCreatePrescription = async () => {
+    const token = sessionStorage.getItem('doctor_session_token');
+    if (!rxDoctorName || !rxMedicines || !rxDate) {
+      alert('Doctor name, medicines, and date are required.');
+      return;
+    }
+    setRxSaving(true);
+    try {
+      await api.post(
+        '/prescriptions',
+        {
+          doctor_name: rxDoctorName,
+          medicines: rxMedicines,
+          dosage: rxDosage,
+          instructions: rxInstructions,
+          notes: rxNotes,
+          prescription_date: rxDate,
+        },
+        { headers: { Authorization: `Bearer ${token}` } }
+      );
+      alert('Prescription saved successfully.');
+      setShowPrescriptionForm(false);
+      setRxDoctorName('');
+      setRxMedicines('');
+      setRxDosage('');
+      setRxInstructions('');
+      setRxNotes('');
+      setRxDate('');
+    } catch (err) {
+      alert('Could not save prescription. Please try again.');
+    } finally {
+      setRxSaving(false);
+    }
   };
 
   if (loading) {
@@ -256,6 +300,69 @@ export default function PatientViewPage() {
                   {log.notes && <p className="text-xs text-gray-400 mt-1 italic">{log.notes}</p>}
                 </div>
               ))}
+            </div>
+          )}
+        </div>
+
+        <div className="bg-white rounded-xl shadow-sm p-5 mb-6">
+          <div className="flex justify-between items-center mb-3">
+            <h2 className="text-lg font-semibold text-gray-800">💊 Create Prescription</h2>
+            <button
+              onClick={() => setShowPrescriptionForm(!showPrescriptionForm)}
+              className="text-sm text-blue-600 font-semibold"
+            >
+              {showPrescriptionForm ? 'Cancel' : '+ New'}
+            </button>
+          </div>
+
+          {showPrescriptionForm && (
+            <div className="space-y-3">
+              <input
+                className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm text-gray-900"
+                placeholder="Doctor Name"
+                value={rxDoctorName}
+                onChange={(e) => setRxDoctorName(e.target.value)}
+              />
+              <textarea
+                className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm text-gray-900"
+                placeholder="Medicines (one per line)"
+                rows={3}
+                value={rxMedicines}
+                onChange={(e) => setRxMedicines(e.target.value)}
+              />
+              <input
+                className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm text-gray-900"
+                placeholder="Dosage"
+                value={rxDosage}
+                onChange={(e) => setRxDosage(e.target.value)}
+              />
+              <textarea
+                className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm text-gray-900"
+                placeholder="Instructions"
+                rows={2}
+                value={rxInstructions}
+                onChange={(e) => setRxInstructions(e.target.value)}
+              />
+              <textarea
+                className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm text-gray-900"
+                placeholder="Notes (optional)"
+                rows={2}
+                value={rxNotes}
+                onChange={(e) => setRxNotes(e.target.value)}
+              />
+              <input
+                type="date"
+                className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm text-gray-900"
+                value={rxDate}
+                onChange={(e) => setRxDate(e.target.value)}
+              />
+              <button
+                onClick={handleCreatePrescription}
+                disabled={rxSaving}
+                className="w-full bg-blue-600 text-white rounded-lg py-2.5 font-semibold hover:bg-blue-700 transition disabled:opacity-50"
+              >
+                {rxSaving ? 'Saving...' : 'Save Prescription'}
+              </button>
             </div>
           )}
         </div>

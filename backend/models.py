@@ -52,6 +52,8 @@ class MedicalReport(Base):
     is_verified = Column(Integer, default=0)  # 0 = not yet reviewed by patient, 1 = confirmed
     created_at = Column(DateTime(timezone=True), server_default=func.now())
 
+    report_category = Column(String(50), default="Lab Report")
+
 class DoctorAccessSession(Base):
     __tablename__ = "doctor_access_sessions"
 
@@ -61,4 +63,17 @@ class DoctorAccessSession(Base):
     is_used = Column(Integer, default=0)  # 0 = not used, 1 = used to log in
     session_token = Column(String(255), nullable=True)  # set once doctor verifies OTP
     expires_at = Column(DateTime(timezone=True), nullable=False)
+    created_at = Column(DateTime(timezone=True), server_default=func.now())
+
+class Prescription(Base):
+    __tablename__ = "prescriptions"
+
+    id = Column(Integer, primary_key=True, index=True)
+    patient_id = Column(Integer, ForeignKey("patients.id"), nullable=False, index=True)
+    doctor_name = Column(String(150), nullable=False)
+    medicines = Column(Text, nullable=False)
+    dosage = Column(Text, nullable=True)
+    instructions = Column(Text, nullable=True)
+    notes = Column(Text, nullable=True)
+    prescription_date = Column(String(10), nullable=False)  # YYYY-MM-DD
     created_at = Column(DateTime(timezone=True), server_default=func.now())

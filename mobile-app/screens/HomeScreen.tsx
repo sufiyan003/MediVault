@@ -38,6 +38,8 @@ export default function HomeScreen({ navigation }: any) {
     { title: '📄 Upload Report', subtitle: 'Add a lab report or prescription', screen: 'UploadReport' },
     { title: '📈 Health Trends', subtitle: 'View your health over time', screen: 'Trends' },
     { title: '👨‍⚕️ Doctor Access', subtitle: 'Generate a code for your doctor', screen: 'DoctorAccess' },
+    { title: '📁 My Reports', subtitle: 'View all uploaded documents', screen: 'MyReports' },
+    { title: '💊 My Prescriptions', subtitle: 'View prescriptions from your doctors', screen: 'MyPrescriptions' },
   ];
 
   return (
