@@ -32,24 +32,57 @@ export default function MyPrescriptionsScreen() {
 
   useFocusEffect(useCallback(() => { fetchPrescriptions(); }, []));
 
-  if (loading) return <ActivityIndicator size="large" style={{ marginTop: 40 }} />;
+  if (loading) return <ActivityIndicator size="large" color="#0F2A5C" style={{ marginTop: 60 }} />;
 
   return (
     <FlatList
       style={styles.container}
-      contentContainerStyle={{ padding: 16 }}
+      contentContainerStyle={{ padding: 16, paddingTop: 20 }}
       data={prescriptions}
       keyExtractor={(item) => item.id.toString()}
-      ListEmptyComponent={<Text style={styles.emptyText}>No prescriptions yet.</Text>}
+      ListEmptyComponent={
+        <View style={styles.emptyContainer}>
+          <Text style={styles.emptyIcon}>💊</Text>
+          <Text style={styles.emptyText}>No prescriptions yet.</Text>
+        </View>
+      }
       renderItem={({ item }) => (
         <View style={styles.card}>
-          <Text style={styles.doctorName}>Dr. {item.doctor_name}</Text>
-          <Text style={styles.date}>{item.prescription_date}</Text>
+          <View style={styles.cardHeader}>
+            <View style={styles.doctorIconBadge}>
+              <Text style={styles.doctorIcon}>👨‍⚕️</Text>
+            </View>
+            <View style={{ flex: 1 }}>
+              <Text style={styles.doctorName}>Dr. {item.doctor_name}</Text>
+              <Text style={styles.date}>{item.prescription_date}</Text>
+            </View>
+          </View>
+
+          <View style={styles.divider} />
+
           <Text style={styles.label}>Medicines</Text>
           <Text style={styles.value}>{item.medicines}</Text>
-          {item.dosage && (<><Text style={styles.label}>Dosage</Text><Text style={styles.value}>{item.dosage}</Text></>)}
-          {item.instructions && (<><Text style={styles.label}>Instructions</Text><Text style={styles.value}>{item.instructions}</Text></>)}
-          {item.notes && (<><Text style={styles.label}>Notes</Text><Text style={styles.value}>{item.notes}</Text></>)}
+
+          {item.dosage ? (
+            <>
+              <Text style={styles.label}>Dosage</Text>
+              <Text style={styles.value}>{item.dosage}</Text>
+            </>
+          ) : null}
+
+          {item.instructions ? (
+            <>
+              <Text style={styles.label}>Instructions</Text>
+              <Text style={styles.value}>{item.instructions}</Text>
+            </>
+          ) : null}
+
+          {item.notes ? (
+            <>
+              <Text style={styles.label}>Notes</Text>
+              <Text style={[styles.value, styles.notesValue]}>{item.notes}</Text>
+            </>
+          ) : null}
         </View>
       )}
     />
@@ -57,11 +90,36 @@ export default function MyPrescriptionsScreen() {
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: '#f5f7fa' },
-  emptyText: { textAlign: 'center', color: '#999', marginTop: 40 },
-  card: { backgroundColor: '#fff', borderRadius: 10, padding: 16, marginBottom: 12 },
-  doctorName: { fontSize: 16, fontWeight: '700', color: '#1a1a1a' },
-  date: { fontSize: 12, color: '#999', marginBottom: 10 },
-  label: { fontSize: 12, fontWeight: '600', color: '#1a73e8', marginTop: 8 },
-  value: { fontSize: 14, color: '#333' },
+  container: { flex: 1, backgroundColor: '#F7F9FC' },
+  emptyContainer: { alignItems: 'center', marginTop: 60 },
+  emptyIcon: { fontSize: 40, marginBottom: 14 },
+  emptyText: { textAlign: 'center', color: '#8792A2', fontSize: 15 },
+  card: {
+    backgroundColor: '#fff',
+    borderRadius: 20,
+    padding: 18,
+    marginBottom: 14,
+    shadowColor: '#0F2A5C',
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.06,
+    shadowRadius: 14,
+    elevation: 2,
+  },
+  cardHeader: { flexDirection: 'row', alignItems: 'center', marginBottom: 14 },
+  doctorIconBadge: {
+    width: 44,
+    height: 44,
+    borderRadius: 13,
+    backgroundColor: '#EAF1FB',
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginRight: 12,
+  },
+  doctorIcon: { fontSize: 20 },
+  doctorName: { fontSize: 16, fontWeight: '800', color: '#0F1B2E' },
+  date: { fontSize: 12, color: '#A0AAB8', marginTop: 2 },
+  divider: { height: 1, backgroundColor: '#F0F3F8', marginBottom: 14 },
+  label: { fontSize: 11, fontWeight: '800', color: '#14B8B0', marginTop: 10, textTransform: 'uppercase', letterSpacing: 0.4 },
+  value: { fontSize: 14, color: '#3A4A5E', marginTop: 3, lineHeight: 20 },
+  notesValue: { fontStyle: 'italic', color: '#8792A2' },
 });

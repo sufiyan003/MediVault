@@ -29,6 +29,9 @@ export default function DoctorAccessScreen() {
 
   return (
     <View style={styles.container}>
+      <View style={styles.iconBadge}>
+        <Text style={styles.iconBadgeText}>👨‍⚕️</Text>
+      </View>
       <Text style={styles.title}>Doctor Access Code</Text>
       <Text style={styles.subtitle}>
         Generate a one-time code and share it with your doctor to give them
@@ -37,18 +40,25 @@ export default function DoctorAccessScreen() {
 
       {otpCode ? (
         <View style={styles.codeBox}>
-          <Text style={styles.codeLabel}>Share this code with your doctor:</Text>
-          <Text style={styles.code}>{otpCode}</Text>
-          <Text style={styles.expiryNote}>
-            Valid for {expiresInMinutes} minutes. Doctor will get 25 minutes of
-            access once they log in with this code.
-          </Text>
-          <TouchableOpacity style={styles.regenerateButton} onPress={handleGenerateOtp}>
-            <Text style={styles.regenerateText}>Generate New Code</Text>
+          <Text style={styles.codeLabel}>Share this code with your doctor</Text>
+          <View style={styles.codeDisplay}>
+            <Text style={styles.code}>{otpCode}</Text>
+          </View>
+          <View style={styles.expiryPill}>
+            <Text style={styles.expiryPillText}>
+              Valid for {expiresInMinutes} min · Doctor gets 25 min access
+            </Text>
+          </View>
+          <TouchableOpacity style={styles.regenerateButton} onPress={handleGenerateOtp} activeOpacity={0.8}>
+            {loading ? (
+              <ActivityIndicator color="#0F2A5C" />
+            ) : (
+              <Text style={styles.regenerateText}>Generate New Code</Text>
+            )}
           </TouchableOpacity>
         </View>
       ) : (
-        <TouchableOpacity style={styles.generateButton} onPress={handleGenerateOtp} disabled={loading}>
+        <TouchableOpacity style={styles.generateButton} onPress={handleGenerateOtp} disabled={loading} activeOpacity={0.85}>
           {loading ? (
             <ActivityIndicator color="#fff" />
           ) : (
@@ -61,37 +71,74 @@ export default function DoctorAccessScreen() {
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: '#f5f7fa', padding: 24, justifyContent: 'center' },
-  title: { fontSize: 22, fontWeight: 'bold', color: '#1a1a1a', textAlign: 'center', marginBottom: 8 },
-  subtitle: { fontSize: 14, color: '#666', textAlign: 'center', marginBottom: 32, lineHeight: 20 },
-  generateButton: {
-    backgroundColor: '#1a73e8',
-    borderRadius: 10,
-    padding: 18,
+  container: { flex: 1, backgroundColor: '#F7F9FC', padding: 24, justifyContent: 'center' },
+  iconBadge: {
+    width: 72,
+    height: 72,
+    borderRadius: 36,
+    backgroundColor: '#EAF1FB',
     alignItems: 'center',
+    justifyContent: 'center',
+    alignSelf: 'center',
+    marginBottom: 20,
   },
-  generateButtonText: { color: '#fff', fontSize: 16, fontWeight: '600' },
+  iconBadgeText: { fontSize: 32 },
+  title: { fontSize: 22, fontWeight: '800', color: '#0F1B2E', textAlign: 'center', marginBottom: 8 },
+  subtitle: { fontSize: 14, color: '#5A6B7D', textAlign: 'center', marginBottom: 32, lineHeight: 20, paddingHorizontal: 8 },
+  generateButton: {
+    backgroundColor: '#0F2A5C',
+    borderRadius: 16,
+    paddingVertical: 18,
+    alignItems: 'center',
+    shadowColor: '#0F2A5C',
+    shadowOffset: { width: 0, height: 6 },
+    shadowOpacity: 0.25,
+    shadowRadius: 12,
+    elevation: 4,
+  },
+  generateButtonText: { color: '#fff', fontSize: 16, fontWeight: '700' },
   codeBox: {
     backgroundColor: '#fff',
-    borderRadius: 14,
-    padding: 24,
+    borderRadius: 24,
+    padding: 28,
     alignItems: 'center',
+    shadowColor: '#0F2A5C',
+    shadowOffset: { width: 0, height: 8 },
+    shadowOpacity: 0.08,
+    shadowRadius: 24,
+    elevation: 3,
   },
-  codeLabel: { fontSize: 14, color: '#555', marginBottom: 12 },
+  codeLabel: { fontSize: 14, color: '#5A6B7D', marginBottom: 16, fontWeight: '600' },
+  codeDisplay: {
+    backgroundColor: '#F7F9FC',
+    borderRadius: 16,
+    paddingVertical: 20,
+    paddingHorizontal: 24,
+    marginBottom: 18,
+    borderWidth: 1.5,
+    borderColor: '#E2E8F0',
+    borderStyle: 'dashed',
+  },
   code: {
-    fontSize: 42,
-    fontWeight: 'bold',
-    color: '#1a73e8',
+    fontSize: 40,
+    fontWeight: '800',
+    color: '#0F2A5C',
     letterSpacing: 8,
-    marginBottom: 16,
   },
-  expiryNote: { fontSize: 12, color: '#999', textAlign: 'center', marginBottom: 20 },
+  expiryPill: {
+    backgroundColor: '#E0F7F5',
+    borderRadius: 20,
+    paddingVertical: 8,
+    paddingHorizontal: 16,
+    marginBottom: 20,
+  },
+  expiryPillText: { fontSize: 12, color: '#0E7A73', fontWeight: '700', textAlign: 'center' },
   regenerateButton: {
-    borderWidth: 1,
-    borderColor: '#1a73e8',
-    borderRadius: 8,
-    paddingVertical: 10,
-    paddingHorizontal: 20,
+    borderWidth: 1.5,
+    borderColor: '#0F2A5C',
+    borderRadius: 12,
+    paddingVertical: 12,
+    paddingHorizontal: 24,
   },
-  regenerateText: { color: '#1a73e8', fontWeight: '600', fontSize: 13 },
+  regenerateText: { color: '#0F2A5C', fontWeight: '700', fontSize: 13 },
 });

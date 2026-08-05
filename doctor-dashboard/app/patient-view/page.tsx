@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
+import Image from 'next/image';
 import api from '@/lib/api';
 import {
   LineChart, Line, BarChart, Bar, Cell,
@@ -39,8 +40,9 @@ type PatientData = {
   health_trends: TrendGroup[];
 };
 
-const LATEST_COLOR = '#1a73e8';
-const PREVIOUS_COLOR = '#a8c7f0';
+const LATEST_COLOR = '#0F2A5C';
+const PREVIOUS_COLOR = '#A8C9E8';
+
 type DotRenderProps = {
   cx?: number;
   cy?: number;
@@ -157,37 +159,52 @@ export default function PatientViewPage() {
   };
 
   if (loading) {
-    return <div className="min-h-screen flex items-center justify-center text-gray-500">Loading patient data...</div>;
+    return (
+      <div className="min-h-screen flex items-center justify-center bg-[#F7F9FC]">
+        <p className="text-[#5A6B7D] font-medium">Loading patient data...</p>
+      </div>
+    );
   }
 
   if (error) {
-    return <div className="min-h-screen flex items-center justify-center text-red-600">{error}</div>;
+    return (
+      <div className="min-h-screen flex items-center justify-center bg-[#F7F9FC]">
+        <p className="text-[#B71C1C] font-medium">{error}</p>
+      </div>
+    );
   }
 
   if (!data) return null;
 
+  const urgentTime = timeLeft < 60000;
+
   return (
-    <div className="min-h-screen bg-gray-50 p-6">
+    <div className="min-h-screen bg-[#F7F9FC] p-6">
       <div className="max-w-3xl mx-auto">
-        <div className="flex justify-between items-center mb-6 bg-white rounded-xl shadow-sm p-4">
-          <div>
-            <h1 className="text-xl font-bold text-gray-800">{data.patient_name}</h1>
-            <p className="text-sm text-gray-500">
-              CNIC: {data.cnic} {data.gender ? `• ${data.gender}` : ''} {data.date_of_birth ? `• DOB: ${data.date_of_birth}` : ''}
-            </p>
+        {/* Header */}
+        <div className="flex justify-between items-center mb-6 bg-white rounded-2xl shadow-[0_4px_20px_rgba(15,42,92,0.06)] p-5">
+          <div className="flex items-center gap-3">
+            <Image src="/logo.png" alt="MediVault" width={44} height={44} />
+            <div>
+              <h1 className="text-lg font-bold text-[#0F1B2E]">{data.patient_name}</h1>
+              <p className="text-xs text-[#5A6B7D]">
+                CNIC: {data.cnic} {data.gender ? `· ${data.gender}` : ''} {data.date_of_birth ? `· DOB: ${data.date_of_birth}` : ''}
+              </p>
+            </div>
           </div>
           <div className="text-right">
-            <p className="text-xs text-gray-400">Session expires in</p>
-            <p className={`text-lg font-mono font-bold ${timeLeft < 60000 ? 'text-red-600' : 'text-blue-600'}`}>
+            <p className="text-xs text-[#A0AAB8] mb-1">Session expires in</p>
+            <p className={`text-lg font-mono font-bold ${urgentTime ? 'text-[#B71C1C]' : 'text-[#0F2A5C]'}`}>
               {formatTime(timeLeft)}
             </p>
           </div>
         </div>
 
-        <div className="bg-white rounded-xl shadow-sm p-5 mb-6">
-          <h2 className="text-lg font-semibold text-gray-800 mb-3">📈 Health Trends</h2>
+        {/* Health Trends */}
+        <div className="bg-white rounded-2xl shadow-[0_4px_20px_rgba(15,42,92,0.06)] p-5 mb-6">
+          <h2 className="text-base font-bold text-[#0F1B2E] mb-4">📈 Health Trends</h2>
           {data.health_trends.length === 0 ? (
-            <p className="text-gray-400 text-sm">No verified health data yet.</p>
+            <p className="text-[#A0AAB8] text-sm">No verified health data yet.</p>
           ) : (
             data.health_trends.map((trend) => {
               const chartData = trend.data_points.map((point) => ({
@@ -199,17 +216,22 @@ export default function PatientViewPage() {
 
               return (
                 <div key={trend.parameter_name} className="mb-8 last:mb-0">
-                  <div className="flex items-center justify-between mb-2">
-                    <p className="font-medium text-gray-700">
-                      {trend.parameter_name} {chartData[0]?.unit ? `(${chartData[0].unit.replace(/(.+)\1+/, '$1')})` : ''}
+                  <div className="flex items-center justify-between mb-3">
+                    <p className="font-semibold text-[#0F1B2E] text-sm">
+                      {trend.parameter_name}{' '}
+                      {chartData[0]?.unit ? (
+                        <span className="text-[#8792A2] font-normal">
+                          · {chartData[0].unit.replace(/(.+)\1+/, '$1')}
+                        </span>
+                      ) : null}
                     </p>
                     {chartData.length >= 2 && (
-                      <div className="flex items-center gap-3 text-xs text-gray-500">
-                        <span className="flex items-center gap-1">
+                      <div className="flex items-center gap-3 text-xs text-[#8792A2]">
+                        <span className="flex items-center gap-1.5">
                           <span className="inline-block w-2.5 h-2.5 rounded-sm" style={{ backgroundColor: PREVIOUS_COLOR }} />
                           Previous
                         </span>
-                        <span className="flex items-center gap-1">
+                        <span className="flex items-center gap-1.5">
                           <span className="inline-block w-2.5 h-2.5 rounded-sm" style={{ backgroundColor: LATEST_COLOR }} />
                           Latest
                         </span>
@@ -218,19 +240,17 @@ export default function PatientViewPage() {
                   </div>
 
                   {chartData.length === 1 ? (
-                    // Only one data point — chart needs 2+, show it as a single badge instead
-                    <span className="bg-blue-50 text-blue-700 text-sm px-3 py-1 rounded-full">
+                    <span className="inline-block bg-[#EAF1FB] text-[#0F2A5C] text-sm font-semibold px-3 py-1.5 rounded-full">
                       {chartData[0].date}: {chartData[0].value} {chartData[0].unit}
                     </span>
                   ) : chartData.length <= 5 ? (
-                    // Small dataset (2-5 points): bar chart makes individual readings easier to compare
                     <ResponsiveContainer width="100%" height={220}>
                       <BarChart data={chartData} margin={{ top: 10, right: 20, left: 0, bottom: 0 }}>
-                        <CartesianGrid strokeDasharray="3 3" stroke="#eee" />
-                        <XAxis dataKey="date" tick={{ fontSize: 12 }} />
-                        <YAxis tick={{ fontSize: 12 }} domain={[0, 'dataMax + 20']} />
-                        <Tooltip />
-                        <Bar dataKey="value" radius={[4, 4, 0, 0]}>
+                        <CartesianGrid strokeDasharray="3 3" stroke="#F0F3F8" />
+                        <XAxis dataKey="date" tick={{ fontSize: 12, fill: '#8792A2' }} />
+                        <YAxis tick={{ fontSize: 12, fill: '#8792A2' }} domain={[0, 'dataMax + 20']} />
+                        <Tooltip contentStyle={{ borderRadius: 12, border: '1px solid #E2E8F0' }} />
+                        <Bar dataKey="value" radius={[6, 6, 0, 0]}>
                           {chartData.map((_entry, index) => (
                             <Cell key={index} fill={index === lastIndex ? LATEST_COLOR : PREVIOUS_COLOR} />
                           ))}
@@ -238,13 +258,12 @@ export default function PatientViewPage() {
                       </BarChart>
                     </ResponsiveContainer>
                   ) : (
-                    // Larger dataset (6+ points): line chart shows the overall curve more clearly
                     <ResponsiveContainer width="100%" height={220}>
                       <LineChart data={chartData} margin={{ top: 10, right: 20, left: 0, bottom: 0 }}>
-                        <CartesianGrid strokeDasharray="3 3" stroke="#eee" />
-                        <XAxis dataKey="date" tick={{ fontSize: 12 }} />
-                        <YAxis tick={{ fontSize: 12 }} domain={['dataMin - 10', 'dataMax + 10']} />
-                        <Tooltip />
+                        <CartesianGrid strokeDasharray="3 3" stroke="#F0F3F8" />
+                        <XAxis dataKey="date" tick={{ fontSize: 12, fill: '#8792A2' }} />
+                        <YAxis tick={{ fontSize: 12, fill: '#8792A2' }} domain={['dataMin - 10', 'dataMax + 10']} />
+                        <Tooltip contentStyle={{ borderRadius: 12, border: '1px solid #E2E8F0' }} />
                         <Line
                           type="monotone"
                           dataKey="value"
@@ -260,7 +279,7 @@ export default function PatientViewPage() {
                                 cy={cy}
                                 r={isLatest ? 6 : 4}
                                 fill={isLatest ? LATEST_COLOR : PREVIOUS_COLOR}
-                                stroke={isLatest ? '#0d47a1' : LATEST_COLOR}
+                                stroke={isLatest ? '#0C2249' : LATEST_COLOR}
                                 strokeWidth={1}
                               />
                             );
@@ -275,76 +294,78 @@ export default function PatientViewPage() {
           )}
         </div>
 
-        <div className="bg-white rounded-xl shadow-sm p-5 mb-6">
-          <h2 className="text-lg font-semibold text-gray-800 mb-3">📋 Health Logs</h2>
+        {/* Health Logs */}
+        <div className="bg-white rounded-2xl shadow-[0_4px_20px_rgba(15,42,92,0.06)] p-5 mb-6">
+          <h2 className="text-base font-bold text-[#0F1B2E] mb-4">📋 Health Logs</h2>
           {data.health_logs.length === 0 ? (
-            <p className="text-gray-400 text-sm">No health logs recorded.</p>
+            <p className="text-[#A0AAB8] text-sm">No health logs recorded.</p>
           ) : (
             <div className="space-y-3">
               {data.health_logs.map((log) => (
-                <div key={log.id} className="border border-gray-100 rounded-lg p-3">
-                  <p className="text-xs font-semibold text-blue-600 mb-1">
+                <div key={log.id} className="border border-[#F0F3F8] rounded-xl p-3.5">
+                  <p className="text-xs font-bold text-[#14B8B0] mb-1 uppercase tracking-wide">
                     {log.log_type === 'medication' ? '💊 Medication' : '📅 Appointment'}
                   </p>
                   {log.log_type === 'medication' ? (
                     <>
-                      <p className="font-medium text-gray-800">{log.medicine_name}</p>
-                      <p className="text-sm text-gray-500">{log.dosage}</p>
+                      <p className="font-semibold text-[#0F1B2E] text-sm">{log.medicine_name}</p>
+                      <p className="text-sm text-[#5A6B7D]">{log.dosage}</p>
                     </>
                   ) : (
                     <>
-                      <p className="font-medium text-gray-800">Dr. {log.doctor_name}</p>
-                      <p className="text-sm text-gray-500">{log.appointment_date}</p>
+                      <p className="font-semibold text-[#0F1B2E] text-sm">Dr. {log.doctor_name}</p>
+                      <p className="text-sm text-[#5A6B7D]">{log.appointment_date}</p>
                     </>
                   )}
-                  {log.notes && <p className="text-xs text-gray-400 mt-1 italic">{log.notes}</p>}
+                  {log.notes && <p className="text-xs text-[#A0AAB8] mt-1 italic">{log.notes}</p>}
                 </div>
               ))}
             </div>
           )}
         </div>
 
-        <div className="bg-white rounded-xl shadow-sm p-5 mb-6">
-          <div className="flex justify-between items-center mb-3">
-            <h2 className="text-lg font-semibold text-gray-800">💊 Create Prescription</h2>
+        {/* Create Prescription */}
+        <div className="bg-white rounded-2xl shadow-[0_4px_20px_rgba(15,42,92,0.06)] p-5 mb-6">
+          <div className="flex justify-between items-center mb-1">
+            <h2 className="text-base font-bold text-[#0F1B2E]">💊 Create Prescription</h2>
             <button
               onClick={() => setShowPrescriptionForm(!showPrescriptionForm)}
-              className="text-sm text-blue-600 font-semibold"
+              className="text-sm text-[#14B8B0] font-bold"
             >
               {showPrescriptionForm ? 'Cancel' : '+ New'}
             </button>
           </div>
 
           {showPrescriptionForm && (
-            <div className="space-y-3">
+            <div className="space-y-3 mt-4">
               <input
-                className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm text-gray-900"
+                className="w-full border-[1.5px] border-[#E2E8F0] bg-[#F7F9FC] rounded-xl px-3.5 py-2.5 text-sm text-[#0F1B2E] placeholder-[#A0AAB8] focus:outline-none focus:ring-2 focus:ring-[#14B8B0] focus:border-transparent transition"
                 placeholder="Doctor Name"
                 value={rxDoctorName}
                 onChange={(e) => setRxDoctorName(e.target.value)}
               />
               <textarea
-                className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm text-gray-900"
+                className="w-full border-[1.5px] border-[#E2E8F0] bg-[#F7F9FC] rounded-xl px-3.5 py-2.5 text-sm text-[#0F1B2E] placeholder-[#A0AAB8] focus:outline-none focus:ring-2 focus:ring-[#14B8B0] focus:border-transparent transition"
                 placeholder="Medicines (one per line)"
                 rows={3}
                 value={rxMedicines}
                 onChange={(e) => setRxMedicines(e.target.value)}
               />
               <input
-                className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm text-gray-900"
+                className="w-full border-[1.5px] border-[#E2E8F0] bg-[#F7F9FC] rounded-xl px-3.5 py-2.5 text-sm text-[#0F1B2E] placeholder-[#A0AAB8] focus:outline-none focus:ring-2 focus:ring-[#14B8B0] focus:border-transparent transition"
                 placeholder="Dosage"
                 value={rxDosage}
                 onChange={(e) => setRxDosage(e.target.value)}
               />
               <textarea
-                className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm text-gray-900"
+                className="w-full border-[1.5px] border-[#E2E8F0] bg-[#F7F9FC] rounded-xl px-3.5 py-2.5 text-sm text-[#0F1B2E] placeholder-[#A0AAB8] focus:outline-none focus:ring-2 focus:ring-[#14B8B0] focus:border-transparent transition"
                 placeholder="Instructions"
                 rows={2}
                 value={rxInstructions}
                 onChange={(e) => setRxInstructions(e.target.value)}
               />
               <textarea
-                className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm text-gray-900"
+                className="w-full border-[1.5px] border-[#E2E8F0] bg-[#F7F9FC] rounded-xl px-3.5 py-2.5 text-sm text-[#0F1B2E] placeholder-[#A0AAB8] focus:outline-none focus:ring-2 focus:ring-[#14B8B0] focus:border-transparent transition"
                 placeholder="Notes (optional)"
                 rows={2}
                 value={rxNotes}
@@ -352,14 +373,14 @@ export default function PatientViewPage() {
               />
               <input
                 type="date"
-                className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm text-gray-900"
+                className="w-full border-[1.5px] border-[#E2E8F0] bg-[#F7F9FC] rounded-xl px-3.5 py-2.5 text-sm text-[#0F1B2E] focus:outline-none focus:ring-2 focus:ring-[#14B8B0] focus:border-transparent transition"
                 value={rxDate}
                 onChange={(e) => setRxDate(e.target.value)}
               />
               <button
                 onClick={handleCreatePrescription}
                 disabled={rxSaving}
-                className="w-full bg-blue-600 text-white rounded-lg py-2.5 font-semibold hover:bg-blue-700 transition disabled:opacity-50"
+                className="w-full bg-[#0F2A5C] hover:bg-[#0C2249] text-white rounded-xl py-3 font-bold shadow-[0_6px_16px_rgba(15,42,92,0.2)] transition disabled:opacity-60"
               >
                 {rxSaving ? 'Saving...' : 'Save Prescription'}
               </button>
@@ -367,9 +388,10 @@ export default function PatientViewPage() {
           )}
         </div>
 
+        {/* End Session */}
         <button
           onClick={handleLogout}
-          className="w-full bg-white border border-red-500 text-red-600 rounded-lg py-2.5 font-semibold hover:bg-red-50 transition"
+          className="w-full bg-white border-[1.5px] border-[#F0C4C4] text-[#C62828] rounded-2xl py-3.5 font-bold hover:bg-[#FDF3F3] transition"
         >
           End Session
         </button>

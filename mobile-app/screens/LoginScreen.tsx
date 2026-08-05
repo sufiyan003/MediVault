@@ -7,9 +7,14 @@ import {
   StyleSheet,
   Alert,
   ActivityIndicator,
+  KeyboardAvoidingView,
+  Platform,
+  ScrollView,
+  Image,
 } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import api from '../services/api';
+const logo = require('../assets/logo.png');
 
 export default function LoginScreen({ navigation }: any) {
   const [cnic, setCnic] = useState('');
@@ -38,88 +43,158 @@ export default function LoginScreen({ navigation }: any) {
   };
 
   return (
-    <View style={styles.container}>
-      <Text style={styles.title}>MediVault</Text>
-      <Text style={styles.subtitle}>Patient Login</Text>
+    <KeyboardAvoidingView
+      style={{ flex: 1 }}
+      behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+      keyboardVerticalOffset={Platform.OS === 'ios' ? 0 : 20}
+    >
+      <ScrollView
+        contentContainerStyle={styles.scrollContent}
+        keyboardShouldPersistTaps="handled"
+      >
+        <View style={styles.brandBlock}>
+          <Image source={logo} style={styles.logoImage} resizeMode="contain" />
+        </View>
 
-      <TextInput
-        style={styles.input}
-        placeholder="CNIC (e.g. 4210112345671)"
-        value={cnic}
-        onChangeText={setCnic}
-        keyboardType="numeric"
-        maxLength={15}
-      />
-      <TextInput
-        style={styles.input}
-        placeholder="PIN"
-        value={pin}
-        onChangeText={setPin}
-        keyboardType="numeric"
-        secureTextEntry
-        maxLength={6}
-      />
+        <View style={styles.card}>
+          <Text style={styles.cardTitle}>Welcome back</Text>
+          <Text style={styles.cardSubtitle}>Log in to access your health records</Text>
 
-      <TouchableOpacity style={styles.button} onPress={handleLogin} disabled={loading}>
-        {loading ? (
-          <ActivityIndicator color="#fff" />
-        ) : (
-          <Text style={styles.buttonText}>Log In</Text>
-        )}
-      </TouchableOpacity>
+          <Text style={styles.fieldLabel}>CNIC</Text>
+          <TextInput
+            style={styles.input}
+            placeholder="Enter your CNIC"
+            placeholderTextColor="#A0AAB8"
+            value={cnic}
+            onChangeText={setCnic}
+            keyboardType="numeric"
+            maxLength={15}
+          />
 
-      <TouchableOpacity onPress={() => navigation.navigate('Register')}>
-        <Text style={styles.link}>Don't have an account? Register</Text>
-      </TouchableOpacity>
-    </View>
+          <Text style={styles.fieldLabel}>PIN</Text>
+          <TextInput
+            style={styles.input}
+            placeholder="Enter your PIN"
+            placeholderTextColor="#A0AAB8"
+            value={pin}
+            onChangeText={setPin}
+            keyboardType="numeric"
+            secureTextEntry
+            maxLength={6}
+          />
+
+          <TouchableOpacity
+            style={[styles.primaryButton, loading && styles.primaryButtonDisabled]}
+            onPress={handleLogin}
+            disabled={loading}
+            activeOpacity={0.85}
+          >
+            {loading ? (
+              <ActivityIndicator color="#fff" />
+            ) : (
+              <Text style={styles.primaryButtonText}>Log In</Text>
+            )}
+          </TouchableOpacity>
+
+          <TouchableOpacity
+            style={styles.linkRow}
+            onPress={() => navigation.navigate('Register')}
+            activeOpacity={0.7}
+          >
+            <Text style={styles.linkText}>
+              Don't have an account? <Text style={styles.linkTextAccent}>Register</Text>
+            </Text>
+          </TouchableOpacity>
+        </View>
+      </ScrollView>
+    </KeyboardAvoidingView>
   );
 }
 
 const styles = StyleSheet.create({
-  container: {
-    flex: 1,
+  scrollContent: {
+    flexGrow: 1,
     justifyContent: 'center',
+    backgroundColor: '#F7F9FC',
     padding: 24,
-    backgroundColor: '#f5f7fa',
   },
-  title: {
-    fontSize: 32,
-    fontWeight: 'bold',
-    textAlign: 'center',
-    color: '#1a73e8',
-    marginBottom: 4,
-  },
-  subtitle: {
-    fontSize: 16,
-    textAlign: 'center',
-    color: '#555',
+  brandBlock: {
+    alignItems: 'center',
     marginBottom: 32,
   },
+  logoImage: {
+    width: 220,
+    height: 220,
+  },
+  card: {
+    backgroundColor: '#FFFFFF',
+    borderRadius: 24,
+    padding: 28,
+    shadowColor: '#0F2A5C',
+    shadowOffset: { width: 0, height: 8 },
+    shadowOpacity: 0.08,
+    shadowRadius: 24,
+    elevation: 3,
+  },
+  cardTitle: {
+    fontSize: 22,
+    fontWeight: '700',
+    color: '#0F1B2E',
+    marginBottom: 4,
+  },
+  cardSubtitle: {
+    fontSize: 14,
+    color: '#5A6B7D',
+    marginBottom: 28,
+  },
+  fieldLabel: {
+    fontSize: 13,
+    fontWeight: '600',
+    color: '#3A4A5E',
+    marginBottom: 8,
+  },
   input: {
-    backgroundColor: '#fff',
-    borderWidth: 1,
-    borderColor: '#ddd',
-    borderRadius: 8,
-    padding: 14,
+    backgroundColor: '#F7F9FC',
+    borderWidth: 1.5,
+    borderColor: '#E2E8F0',
+    borderRadius: 14,
+    paddingVertical: 14,
+    paddingHorizontal: 16,
     fontSize: 16,
-    marginBottom: 16,
+    color: '#0F1B2E',
+    marginBottom: 20,
   },
-  button: {
-    backgroundColor: '#1a73e8',
-    borderRadius: 8,
-    padding: 16,
+  primaryButton: {
+    backgroundColor: '#0F2A5C',
+    borderRadius: 14,
+    paddingVertical: 17,
     alignItems: 'center',
-    marginTop: 8,
+    marginTop: 4,
+    shadowColor: '#0F2A5C',
+    shadowOffset: { width: 0, height: 6 },
+    shadowOpacity: 0.25,
+    shadowRadius: 12,
+    elevation: 4,
   },
-  buttonText: {
+  primaryButtonDisabled: {
+    opacity: 0.7,
+  },
+  primaryButtonText: {
     color: '#fff',
     fontSize: 16,
-    fontWeight: '600',
+    fontWeight: '700',
+    letterSpacing: 0.3,
   },
-  link: {
-    textAlign: 'center',
-    color: '#1a73e8',
-    marginTop: 20,
+  linkRow: {
+    marginTop: 22,
+    alignItems: 'center',
+  },
+  linkText: {
     fontSize: 14,
+    color: '#5A6B7D',
+  },
+  linkTextAccent: {
+    color: '#14B8B0',
+    fontWeight: '700',
   },
 });

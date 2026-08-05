@@ -2,6 +2,7 @@
 
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
+import Image from 'next/image';
 import api from '@/lib/api';
 
 export default function LoginPage() {
@@ -49,53 +50,69 @@ export default function LoginPage() {
   };
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-gray-50">
-      <div className="bg-white rounded-2xl shadow-md p-8 w-full max-w-md">
-        <h1 className="text-2xl font-bold text-blue-600 text-center mb-1">MediVault</h1>
-        <p className="text-gray-500 text-center mb-6">Doctor Access Portal</p>
+    <div className="min-h-screen flex items-center justify-center bg-[#F7F9FC] px-4">
+      <div className="w-full max-w-md">
+        <div className="flex justify-center mb-6">
+          <Image src="/logo.png" alt="MediVault" width={140} height={140} priority />
+        </div>
 
-        <form onSubmit={handleLogin} className="space-y-4">
-          <div>
-            <label className="block text-sm font-medium text-gray-700 mb-1">
-              Patient CNIC
-            </label>
-            <input
-              type="text"
-              value={cnic}
-              onChange={(e) => setCnic(e.target.value)}
-              placeholder="e.g. 4210112345671"
-              className="w-full border border-gray-300 rounded-lg px-4 py-2 text-gray-900 placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-blue-500"
-            />
+        <div className="bg-white rounded-3xl shadow-[0_8px_30px_rgba(15,42,92,0.08)] p-8">
+          <h1 className="text-2xl font-bold text-[#0F1B2E] text-center mb-1">
+            Doctor Access Portal
+          </h1>
+          <p className="text-[#5A6B7D] text-center text-sm mb-7">
+            Enter the patient&apos;s CNIC and the one-time code they shared with you.
+          </p>
+
+          <form onSubmit={handleLogin} className="space-y-4">
+            <div>
+              <label className="block text-sm font-semibold text-[#3A4A5E] mb-2">
+                Patient CNIC
+              </label>
+              <input
+                type="text"
+                value={cnic}
+                onChange={(e) => setCnic(e.target.value)}
+                placeholder="e.g. 4210112345671"
+                className="w-full border-[1.5px] border-[#E2E8F0] bg-[#F7F9FC] rounded-2xl px-4 py-3 text-[#0F1B2E] placeholder-[#A0AAB8] focus:outline-none focus:ring-2 focus:ring-[#14B8B0] focus:border-transparent transition"
+              />
+            </div>
+
+            <div>
+              <label className="block text-sm font-semibold text-[#3A4A5E] mb-2">
+                One-Time Code
+              </label>
+              <input
+                type="text"
+                value={otpCode}
+                onChange={(e) => setOtpCode(e.target.value)}
+                placeholder="6-digit code"
+                maxLength={6}
+                className="w-full border-[1.5px] border-[#E2E8F0] bg-[#F7F9FC] rounded-2xl px-4 py-3 text-[#0F1B2E] placeholder-[#A0AAB8] tracking-[0.3em] font-semibold focus:outline-none focus:ring-2 focus:ring-[#14B8B0] focus:border-transparent transition"
+              />
+            </div>
+
+            {error && (
+              <div className="bg-[#FDECEA] rounded-xl px-4 py-3">
+                <p className="text-[#B71C1C] text-sm font-medium">{error}</p>
+              </div>
+            )}
+
+            <button
+              type="submit"
+              disabled={loading}
+              className="w-full bg-[#0F2A5C] hover:bg-[#0C2249] text-white rounded-2xl py-3.5 font-bold shadow-[0_6px_16px_rgba(15,42,92,0.25)] transition disabled:opacity-60"
+            >
+              {loading ? 'Verifying...' : 'Access Patient Records'}
+            </button>
+          </form>
+
+          <div className="mt-6 pt-5 border-t border-[#F0F3F8]">
+            <p className="text-xs text-[#A0AAB8] text-center leading-relaxed">
+              Access expires 25 minutes after login, in accordance with the patient&apos;s consent.
+            </p>
           </div>
-
-          <div>
-            <label className="block text-sm font-medium text-gray-700 mb-1">
-              OTP Code (provided by patient)
-            </label>
-            <input
-              type="text"
-              value={otpCode}
-              onChange={(e) => setOtpCode(e.target.value)}
-              placeholder="6-digit code"
-              maxLength={6}
-              className="w-full border border-gray-300 rounded-lg px-4 py-2 text-gray-900 placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-blue-500"
-            />
-          </div>
-
-          {error && <p className="text-red-600 text-sm">{error}</p>}
-
-          <button
-            type="submit"
-            disabled={loading}
-            className="w-full bg-blue-600 text-white rounded-lg py-2.5 font-semibold hover:bg-blue-700 transition disabled:opacity-50"
-          >
-            {loading ? 'Verifying...' : 'Access Patient Records'}
-          </button>
-        </form>
-
-        <p className="text-xs text-gray-400 text-center mt-6">
-          Access expires 25 minutes after login, as per patient consent policy.
-        </p>
+        </div>
       </div>
     </div>
   );

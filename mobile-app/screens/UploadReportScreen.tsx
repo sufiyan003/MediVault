@@ -136,7 +136,7 @@ export default function UploadReportScreen() {
         Alert.alert('Uploaded', 'Report uploaded successfully. Now processing OCR...');
         await handleProcessOcr(response.data.id);
       } else {
-        setVerified(true); // reuses existing "success" UI state to show a done message
+        setVerified(true);
         Alert.alert('Uploaded', `${reportCategory} saved successfully. View it anytime in My Reports.`);
       }
     } catch (error: any) {
@@ -152,7 +152,6 @@ export default function UploadReportScreen() {
       const response = await api.post(`/reports/${id}/process-ocr`);
       setOcrText(response.data.ocr_raw_text);
 
-      // Auto-fill from backend's best-effort suggestion — patient still confirms/edits below
       if (response.data.parameter_name) {
         setParameterName(response.data.parameter_name);
         setSearchQuery(response.data.parameter_name);
@@ -182,7 +181,6 @@ export default function UploadReportScreen() {
       setVerified(true);
       Alert.alert('Saved', 'Report verified and added to your health trends.');
     } catch (error: any) {
-      console.log('UPLOAD ERROR:', JSON.stringify(error, null, 2));
       Alert.alert(
         'Upload Failed',
         error.response?.data?.detail || error.message || 'Something went wrong.'
@@ -193,17 +191,18 @@ export default function UploadReportScreen() {
   };
 
   return (
-    <ScrollView style={styles.container} contentContainerStyle={{ padding: 20 }}>
+    <ScrollView style={styles.container} contentContainerStyle={{ padding: 20, paddingTop: 24 }}>
       <Text style={styles.title}>Upload a Medical Report</Text>
       <Text style={styles.subtitle}>Take a photo, pick an image, or upload a PDF</Text>
 
       <Text style={styles.fieldLabel}>Report Type</Text>
-      <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginBottom: 16 }}>
+      <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginBottom: 20 }}>
         {REPORT_CATEGORIES.map((cat) => (
           <TouchableOpacity
             key={cat}
             style={[styles.categoryChip, reportCategory === cat && styles.categoryChipActive]}
             onPress={() => setReportCategory(cat)}
+            activeOpacity={0.8}
           >
             <Text style={reportCategory === cat ? styles.categoryChipTextActive : styles.categoryChipText}>
               {cat}
@@ -213,14 +212,17 @@ export default function UploadReportScreen() {
       </ScrollView>
 
       <View style={styles.buttonRow}>
-        <TouchableOpacity style={styles.pickButton} onPress={takePhoto}>
-          <Text style={styles.pickButtonText} numberOfLines={1} adjustsFontSizeToFit>📷 Camera</Text>
+        <TouchableOpacity style={styles.pickButton} onPress={takePhoto} activeOpacity={0.8}>
+          <Text style={styles.pickButtonIcon}>📷</Text>
+          <Text style={styles.pickButtonText} numberOfLines={1} adjustsFontSizeToFit>Camera</Text>
         </TouchableOpacity>
-        <TouchableOpacity style={styles.pickButton} onPress={pickImage}>
-          <Text style={styles.pickButtonText} numberOfLines={1} adjustsFontSizeToFit>🖼️ Gallery</Text>
+        <TouchableOpacity style={styles.pickButton} onPress={pickImage} activeOpacity={0.8}>
+          <Text style={styles.pickButtonIcon}>🖼️</Text>
+          <Text style={styles.pickButtonText} numberOfLines={1} adjustsFontSizeToFit>Gallery</Text>
         </TouchableOpacity>
-        <TouchableOpacity style={styles.pickButton} onPress={pickDocument}>
-          <Text style={styles.pickButtonText} numberOfLines={1} adjustsFontSizeToFit>📄 PDF</Text>
+        <TouchableOpacity style={styles.pickButton} onPress={pickDocument} activeOpacity={0.8}>
+          <Text style={styles.pickButtonIcon}>📄</Text>
+          <Text style={styles.pickButtonText} numberOfLines={1} adjustsFontSizeToFit>PDF</Text>
         </TouchableOpacity>
       </View>
 
@@ -228,11 +230,13 @@ export default function UploadReportScreen() {
         <Image source={{ uri: previewUri }} style={styles.preview} resizeMode="contain" />
       )}
       {selectedFile && !previewUri && (
-        <Text style={styles.fileName}>📄 {selectedFile.name}</Text>
+        <View style={styles.fileNameBox}>
+          <Text style={styles.fileName}>📄 {selectedFile.name}</Text>
+        </View>
       )}
 
       {selectedFile && (
-        <TouchableOpacity style={styles.uploadButton} onPress={handleUpload} disabled={uploading}>
+        <TouchableOpacity style={styles.uploadButton} onPress={handleUpload} disabled={uploading} activeOpacity={0.85}>
           {uploading ? (
             <ActivityIndicator color="#fff" />
           ) : (
@@ -243,7 +247,7 @@ export default function UploadReportScreen() {
 
       {processingOcr && (
         <View style={styles.processingBox}>
-          <ActivityIndicator />
+          <ActivityIndicator color="#0F2A5C" />
           <Text style={styles.processingText}>Extracting text from document...</Text>
         </View>
       )}
@@ -268,6 +272,7 @@ export default function UploadReportScreen() {
           <TextInput
             style={styles.input}
             placeholder="Search (e.g. glucose, cholesterol, TSH)"
+            placeholderTextColor="#A0AAB8"
             value={searchQuery}
             onChangeText={(text) => {
               setSearchQuery(text);
@@ -303,7 +308,7 @@ export default function UploadReportScreen() {
                   setParameterName('');
                 }}
               >
-                <Text style={[styles.paramRowText, { color: '#1a73e8' }]}>
+                <Text style={[styles.paramRowText, { color: '#14B8B0' }]}>
                   ➕ Not listed — enter manually
                 </Text>
               </TouchableOpacity>
@@ -311,13 +316,16 @@ export default function UploadReportScreen() {
           )}
 
           {parameterName !== '' && !showCustomInput && (
-            <Text style={styles.selectedParamText}>Selected: {parameterName}</Text>
+            <View style={styles.selectedParamBox}>
+              <Text style={styles.selectedParamText}>✓ Selected: {parameterName}</Text>
+            </View>
           )}
 
           {showCustomInput && (
             <TextInput
               style={styles.input}
               placeholder="Enter parameter name"
+              placeholderTextColor="#A0AAB8"
               value={parameterName}
               onChangeText={setParameterName}
             />
@@ -327,6 +335,7 @@ export default function UploadReportScreen() {
             <TextInput
               style={[styles.input, { flex: 1 }]}
               placeholder="Value (e.g. 120)"
+              placeholderTextColor="#A0AAB8"
               value={extractedValue}
               onChangeText={setExtractedValue}
               keyboardType="numeric"
@@ -334,6 +343,7 @@ export default function UploadReportScreen() {
             <TextInput
               style={[styles.input, { flex: 1 }]}
               placeholder="Unit (e.g. mg/dL)"
+              placeholderTextColor="#A0AAB8"
               value={extractedUnit}
               onChangeText={setExtractedUnit}
             />
@@ -341,11 +351,12 @@ export default function UploadReportScreen() {
           <TextInput
             style={styles.input}
             placeholder="Date (YYYY-MM-DD)"
+            placeholderTextColor="#A0AAB8"
             value={recordedDate}
             onChangeText={setRecordedDate}
           />
 
-          <TouchableOpacity style={styles.uploadButton} onPress={handleVerify} disabled={verifying}>
+          <TouchableOpacity style={styles.uploadButton} onPress={handleVerify} disabled={verifying} activeOpacity={0.85}>
             {verifying ? (
               <ActivityIndicator color="#fff" />
             ) : (
@@ -357,10 +368,11 @@ export default function UploadReportScreen() {
 
       {verified && (
         <View style={styles.successBox}>
+          <Text style={styles.successIcon}>✅</Text>
           <Text style={styles.successText}>
             {reportCategory === 'Lab Report'
-              ? '✅ Saved! Check Health Trends to see it plotted.'
-              : `✅ ${reportCategory} saved! View it anytime in My Reports.`}
+              ? 'Saved! Check Health Trends to see it plotted.'
+              : `${reportCategory} saved! View it anytime in My Reports.`}
           </Text>
         </View>
       )}
@@ -369,60 +381,126 @@ export default function UploadReportScreen() {
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: '#f5f7fa' },
-  title: { fontSize: 20, fontWeight: 'bold', color: '#1a1a1a', marginBottom: 4 },
-  subtitle: { fontSize: 14, color: '#777', marginBottom: 20 },
+  container: { flex: 1, backgroundColor: '#F7F9FC' },
+  title: { fontSize: 21, fontWeight: '800', color: '#0F1B2E', marginBottom: 4 },
+  subtitle: { fontSize: 14, color: '#5A6B7D', marginBottom: 20 },
   buttonRow: { flexDirection: 'row', gap: 10, marginBottom: 20 },
-  verifyBox: { backgroundColor: '#fff', borderRadius: 10, padding: 16, marginTop: 16 },
-  verifyHint: { fontSize: 13, color: '#777', marginBottom: 12 },
-  successBox: { backgroundColor: '#e6f4ea', borderRadius: 10, padding: 16, marginTop: 16 },
-  successText: { color: '#2e7d32', fontWeight: '600', textAlign: 'center' },
+  verifyBox: {
+    backgroundColor: '#fff',
+    borderRadius: 20,
+    padding: 18,
+    marginTop: 16,
+    shadowColor: '#0F2A5C',
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.06,
+    shadowRadius: 14,
+    elevation: 2,
+  },
+  verifyHint: { fontSize: 13, color: '#5A6B7D', marginBottom: 16, lineHeight: 19 },
+  successBox: {
+    backgroundColor: '#E0F7F5',
+    borderRadius: 18,
+    padding: 20,
+    marginTop: 16,
+    alignItems: 'center',
+  },
+  successIcon: { fontSize: 28, marginBottom: 8 },
+  successText: { color: '#0E7A73', fontWeight: '700', textAlign: 'center', fontSize: 14 },
   pickButton: {
     flex: 1,
     backgroundColor: '#fff',
-    borderWidth: 1,
-    borderColor: '#1a73e8',
-    borderRadius: 8,
-    padding: 12,
+    borderWidth: 1.5,
+    borderColor: '#E2E8F0',
+    borderRadius: 16,
+    paddingVertical: 16,
     alignItems: 'center',
+    shadowColor: '#0F2A5C',
+    shadowOffset: { width: 0, height: 3 },
+    shadowOpacity: 0.05,
+    shadowRadius: 10,
+    elevation: 1,
   },
-  pickButtonText: { color: '#1a73e8', fontWeight: '600', fontSize: 13, textAlign: 'center' },
-  preview: { width: '100%', height: 200, borderRadius: 10, marginBottom: 16, backgroundColor: '#eee' },
-  fileName: { fontSize: 14, color: '#333', marginBottom: 16 },
+  pickButtonIcon: { fontSize: 22, marginBottom: 6 },
+  pickButtonText: { color: '#0F2A5C', fontWeight: '700', fontSize: 12.5, textAlign: 'center' },
+  preview: { width: '100%', height: 200, borderRadius: 16, marginBottom: 16, backgroundColor: '#E2E8F0' },
+  fileNameBox: { backgroundColor: '#fff', borderRadius: 12, padding: 14, marginBottom: 16, borderWidth: 1.5, borderColor: '#E2E8F0' },
+  fileName: { fontSize: 14, color: '#3A4A5E', fontWeight: '600' },
   uploadButton: {
-    backgroundColor: '#1a73e8',
-    borderRadius: 8,
-    padding: 16,
+    backgroundColor: '#0F2A5C',
+    borderRadius: 16,
+    paddingVertical: 17,
     alignItems: 'center',
     marginBottom: 16,
+    shadowColor: '#0F2A5C',
+    shadowOffset: { width: 0, height: 6 },
+    shadowOpacity: 0.22,
+    shadowRadius: 12,
+    elevation: 4,
   },
-  uploadButtonText: { color: '#fff', fontWeight: '600', fontSize: 16 },
-  processingBox: { alignItems: 'center', padding: 20 },
-  processingText: { marginTop: 8, color: '#555' },
-  resultBox: { backgroundColor: '#fff', borderRadius: 10, padding: 16, marginTop: 8 },
-  resultTitle: { fontSize: 15, fontWeight: '600', marginBottom: 8, color: '#1a1a1a' },
-  resultText: { fontSize: 13, color: '#555', lineHeight: 20 },
-  nextStepHint: { marginTop: 12, fontSize: 13, color: '#1a73e8', fontWeight: '600' },
+  uploadButtonText: { color: '#fff', fontWeight: '700', fontSize: 16 },
+  processingBox: { alignItems: 'center', padding: 24 },
+  processingText: { marginTop: 10, color: '#5A6B7D', fontSize: 14 },
+  resultBox: {
+    backgroundColor: '#fff',
+    borderRadius: 18,
+    padding: 18,
+    marginTop: 8,
+    shadowColor: '#0F2A5C',
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.06,
+    shadowRadius: 14,
+    elevation: 2,
+  },
+  resultTitle: { fontSize: 15, fontWeight: '700', marginBottom: 10, color: '#0F1B2E' },
+  resultText: { fontSize: 13, color: '#5A6B7D', lineHeight: 20 },
 
   input: {
-    backgroundColor: '#f5f7fa',
-    borderWidth: 1,
-    borderColor: '#ddd',
-    borderRadius: 8,
-    padding: 12,
+    backgroundColor: '#F7F9FC',
+    borderWidth: 1.5,
+    borderColor: '#E2E8F0',
+    borderRadius: 14,
+    padding: 13,
     fontSize: 15,
-    marginBottom: 12,
+    color: '#0F1B2E',
+    marginBottom: 14,
   },
 
-  fieldLabel: { fontSize: 13, color: '#555', marginBottom: 8, fontWeight: '600' },
-  paramList: { backgroundColor: '#fff', borderRadius: 8, borderWidth: 1, borderColor: '#eee', marginBottom: 12, overflow: 'hidden' },
-  paramRow: { flexDirection: 'row', justifyContent: 'space-between', paddingVertical: 12, paddingHorizontal: 14, borderBottomWidth: 1, borderBottomColor: '#f0f0f0' },
-  paramRowText: { fontSize: 14, color: '#1a1a1a' },
-  paramRowUnit: { fontSize: 12, color: '#999' },
-  selectedParamText: { fontSize: 13, color: '#2e7d32', fontWeight: '600', marginBottom: 12 },
+  fieldLabel: { fontSize: 13, color: '#3A4A5E', marginBottom: 10, fontWeight: '700' },
+  paramList: {
+    backgroundColor: '#fff',
+    borderRadius: 14,
+    borderWidth: 1.5,
+    borderColor: '#E2E8F0',
+    marginBottom: 14,
+    overflow: 'hidden',
+  },
+  paramRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    paddingVertical: 13,
+    paddingHorizontal: 14,
+    borderBottomWidth: 1,
+    borderBottomColor: '#F0F3F8',
+  },
+  paramRowText: { fontSize: 14, color: '#0F1B2E' },
+  paramRowUnit: { fontSize: 12, color: '#A0AAB8' },
+  selectedParamBox: {
+    backgroundColor: '#E0F7F5',
+    borderRadius: 12,
+    padding: 12,
+    marginBottom: 14,
+  },
+  selectedParamText: { fontSize: 13, color: '#0E7A73', fontWeight: '700' },
 
-  categoryChip: { borderWidth: 1, borderColor: '#1a73e8', borderRadius: 20, paddingVertical: 8, paddingHorizontal: 14, marginRight: 8 },
-  categoryChipActive: { backgroundColor: '#1a73e8' },
-  categoryChipText: { color: '#1a73e8', fontSize: 13, fontWeight: '600' },
-  categoryChipTextActive: { color: '#fff', fontSize: 13, fontWeight: '600' },
+  categoryChip: {
+    borderWidth: 1.5,
+    borderColor: '#0F2A5C',
+    borderRadius: 20,
+    paddingVertical: 9,
+    paddingHorizontal: 16,
+    marginRight: 8,
+  },
+  categoryChipActive: { backgroundColor: '#0F2A5C' },
+  categoryChipText: { color: '#0F2A5C', fontSize: 13, fontWeight: '700' },
+  categoryChipTextActive: { color: '#fff', fontSize: 13, fontWeight: '700' },
 });
