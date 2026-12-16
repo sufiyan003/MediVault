@@ -13,6 +13,7 @@ import random
 import string
 from datetime import datetime, timedelta, timezone
 from insight_utils import analyze_parameter_trend, DISCLAIMER
+from prediction_utils import build_prediction
 from report_parser import parse_ocr_text
 from typing import List
 
@@ -466,10 +467,11 @@ def get_health_insights(
             )
         )
 
-    insights = [
-        analyze_parameter_trend(name, points) for name, points in grouped.items()
-    ]
-
+    insights = []
+    for name, points in grouped.items():
+        item = analyze_parameter_trend(name, points)
+        item["forecast"], item["precaution"] = build_prediction(name, points, item["observation_level"])
+        insights.append(item)
     return {"insights": insights, "disclaimer": DISCLAIMER}
 
 @app.post("/prescriptions", response_model=schemas.PrescriptionResponse)

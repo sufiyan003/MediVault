@@ -30,6 +30,8 @@ type HealthInsight = {
   observation_level: string;
   message: string;
   data_points_analyzed: number;
+  forecast?: string | null;
+  precaution?: string | null;
 };
 
 const screenWidth = Dimensions.get('window').width;
@@ -195,6 +197,18 @@ export default function TrendsScreen() {
                   </View>
                 </View>
                 <Text style={[styles.insightMessage, { color: s.text }]}>{insight.message}</Text>
+                                {insight.forecast ? (
+                  <View style={styles.forecastBox}>
+                    <Text style={styles.boxLabel}>PREDICTION</Text>
+                    <Text style={styles.boxText}>{insight.forecast}</Text>
+                  </View>
+                ) : null}
+                {insight.precaution ? (
+                  <View style={styles.precautionBox}>
+                    <Text style={[styles.boxLabel, { color: '#E65100' }]}>PRECAUTION</Text>
+                    <Text style={styles.boxText}>{insight.precaution}</Text>
+                  </View>
+                ) : null}
               </View>
             );
           })}
@@ -331,6 +345,10 @@ const styles = StyleSheet.create({
   insightLevelPill: { paddingHorizontal: 10, paddingVertical: 4, borderRadius: 20 },
   insightLevelText: { fontSize: 11, fontWeight: '800', color: '#fff', letterSpacing: 0.3 },
   insightMessage: { fontSize: 13, lineHeight: 19 },
+  forecastBox: { backgroundColor: '#FFFFFF', borderRadius: 12, padding: 12, marginTop: 10, borderLeftWidth: 4, borderLeftColor: '#14B8B0' },
+  precautionBox: { backgroundColor: '#FFFFFF', borderRadius: 12, padding: 12, marginTop: 8, borderLeftWidth: 4, borderLeftColor: '#E65100' },
+  boxLabel: { fontSize: 10, fontWeight: '800', letterSpacing: 0.8, color: '#0E7A73', marginBottom: 4 },
+  boxText: { fontSize: 13, lineHeight: 19, color: '#0F1B2E' },
   disclaimer: { fontSize: 11, color: '#A0AAB8', fontStyle: 'italic', marginTop: 6, textAlign: 'center' },
 
   barChartWrapper: { marginTop: 4 },

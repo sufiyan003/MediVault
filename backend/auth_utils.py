@@ -41,6 +41,8 @@ def get_current_patient(credentials: HTTPAuthorizationCredentials = Depends(oaut
     )
     try:
         payload = decode_access_token(token)
+        if payload.get("type") == "doctor_session":
+            raise credentials_exception
         patient_id: str = payload.get("sub")
         if patient_id is None:
             raise credentials_exception

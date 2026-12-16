@@ -103,6 +103,8 @@ class HealthInsight(BaseModel):
     observation_level: str
     message: str
     data_points_analyzed: int
+    forecast: Optional[str] = None
+    precaution: Optional[str] = None
 
 class HealthInsightsResponse(BaseModel):
     insights: List[HealthInsight]

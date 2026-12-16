@@ -24,7 +24,13 @@ REFERENCE_RANGES = {
     "Random Blood Glucose": {"low_threshold": 70, "normal_threshold": 140, "critical_threshold": 200},   # mg/dL
     "Total Cholesterol": {"low_threshold": 120, "normal_threshold": 200, "critical_threshold": 240},     # mg/dL
     "LDL Cholesterol": {"low_threshold": 50, "normal_threshold": 130, "critical_threshold": 190},        # mg/dL
-    "Triglycerides": {"low_threshold": 50, "normal_threshold": 150, "critical_threshold": 500},          # mg/dL
+    "Triglycerides": {"low_threshold": 50, "normal_threshold": 150, "critical_threshold": 500},
+    "HbA1c": {"low_threshold": 4.0, "normal_threshold": 5.7, "critical_threshold": 6.5},                       # %
+    "Blood Pressure (Systolic)": {"low_threshold": 90, "normal_threshold": 120, "critical_threshold": 180},    # mmHg
+    "Blood Pressure (Diastolic)": {"low_threshold": 60, "normal_threshold": 80, "critical_threshold": 120},    # mmHg
+    "Heart Rate": {"low_threshold": 60, "normal_threshold": 100, "critical_threshold": 130},                   # bpm
+    "HDL Cholesterol": {"low_threshold": 40, "normal_threshold": 100, "critical_threshold": 1000},             # mg/dL (low is the concern)
+    "Non-HDL Cholesterol": {"low_threshold": 0, "normal_threshold": 130, "critical_threshold": 220},          # mg/dL          # mg/dL
 }
 
 
