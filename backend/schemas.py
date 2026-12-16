@@ -141,3 +141,23 @@ class PrescriptionResponse(BaseModel):
 
     class Config:
         from_attributes = True
+
+class DoctorAccountLogin(BaseModel):
+    username: str
+    pin: str
+
+class DoctorAccountToken(BaseModel):
+    access_token: str
+    full_name: str
+    domain: str
+
+class DoctorLinkRequest(BaseModel):
+    cnic: str
+    otp_code: str
+
+class LinkedPatient(BaseModel):
+    patient_id: int
+    full_name: str
+    cnic: str
+    gender: Optional[str] = None
+    date_of_birth: Optional[str] = None

@@ -1,4 +1,4 @@
-from sqlalchemy import Column, Integer, String, DateTime, ForeignKey, Text
+from sqlalchemy import Column, Integer, String, DateTime, ForeignKey, Text, UniqueConstraint
 from sqlalchemy.sql import func
 from database import Base
 
@@ -76,4 +76,23 @@ class Prescription(Base):
     instructions = Column(Text, nullable=True)
     notes = Column(Text, nullable=True)
     prescription_date = Column(String(10), nullable=False)  # YYYY-MM-DD
+    created_at = Column(DateTime(timezone=True), server_default=func.now())
+
+class Doctor(Base):
+    __tablename__ = "doctors"
+
+    id = Column(Integer, primary_key=True, index=True)
+    username = Column(String(50), unique=True, index=True, nullable=False)
+    full_name = Column(String(150), nullable=False)
+    pin_hash = Column(String(255), nullable=False)
+    domain = Column(String(20), nullable=False)  # "cardiac" or "gynae"
+    created_at = Column(DateTime(timezone=True), server_default=func.now())
+
+class DoctorPatient(Base):
+    __tablename__ = "doctor_patients"
+    __table_args__ = (UniqueConstraint("doctor_id", "patient_id"),)
+
+    id = Column(Integer, primary_key=True, index=True)
+    doctor_id = Column(Integer, ForeignKey("doctors.id"), nullable=False, index=True)
+    patient_id = Column(Integer, ForeignKey("patients.id"), nullable=False, index=True)
     created_at = Column(DateTime(timezone=True), server_default=func.now())

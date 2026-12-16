@@ -5,7 +5,7 @@ from sqlalchemy.orm import Session
 from database import engine, Base, get_db
 import models
 import schemas
-from auth_utils import hash_pin, verify_pin, create_access_token, get_current_patient, get_current_doctor_session
+from auth_utils import hash_pin, verify_pin, create_access_token, get_current_patient, get_current_doctor_session, get_current_doctor_account, create_doctor_session_token, create_doctor_account_token
 from ocr_utils import extract_text_from_file
 from collections import defaultdict
 from fastapi.middleware.cors import CORSMiddleware
@@ -510,3 +510,77 @@ def list_prescriptions(
     return db.query(models.Prescription).filter(
         models.Prescription.patient_id == current_patient.id
     ).order_by(models.Prescription.created_at.desc()).all()
+
+@app.post("/doctor/login", response_model=schemas.DoctorAccountToken)
+def doctor_account_login(data: schemas.DoctorAccountLogin, db: Session = Depends(get_db)):
+    doctor = db.query(models.Doctor).filter(models.Doctor.username == data.username.strip().lower()).first()
+    if not doctor or not verify_pin(data.pin, doctor.pin_hash):
+        raise HTTPException(status_code=401, detail="Invalid username or PIN")
+    return {
+        "access_token": create_doctor_account_token(doctor.id),
+        "full_name": doctor.full_name,
+        "domain": doctor.domain,
+    }
+
+def _linked_patient_dict(p: models.Patient):
+    return {"patient_id": p.id, "full_name": p.full_name, "cnic": p.cnic,
+            "gender": p.gender, "date_of_birth": p.date_of_birth}
+
+@app.get("/doctor/patients", response_model=List[schemas.LinkedPatient])
+def doctor_list_patients(
+    db: Session = Depends(get_db),
+    doctor: models.Doctor = Depends(get_current_doctor_account),
+):
+    rows = db.query(models.Patient).join(
+        models.DoctorPatient, models.DoctorPatient.patient_id == models.Patient.id
+    ).filter(models.DoctorPatient.doctor_id == doctor.id).order_by(models.Patient.full_name).all()
+    return [_linked_patient_dict(p) for p in rows]
+
+@app.post("/doctor/patients/link", response_model=schemas.LinkedPatient)
+def doctor_link_patient(
+    data: schemas.DoctorLinkRequest,
+    db: Session = Depends(get_db),
+    doctor: models.Doctor = Depends(get_current_doctor_account),
+):
+    patient = db.query(models.Patient).filter(models.Patient.cnic == data.cnic).first()
+    if not patient:
+        raise HTTPException(status_code=404, detail="No patient found with this CNIC")
+
+    otp_session = db.query(models.DoctorAccessSession).filter(
+        models.DoctorAccessSession.patient_id == patient.id,
+        models.DoctorAccessSession.otp_code == data.otp_code,
+        models.DoctorAccessSession.is_used == 0,
+    ).order_by(models.DoctorAccessSession.created_at.desc()).first()
+    if not otp_session:
+        raise HTTPException(status_code=401, detail="Invalid OTP code")
+    if otp_session.expires_at < datetime.now(timezone.utc):
+        raise HTTPException(status_code=401, detail="OTP code has expired")
+
+    otp_session.is_used = 1
+    exists = db.query(models.DoctorPatient).filter(
+        models.DoctorPatient.doctor_id == doctor.id,
+        models.DoctorPatient.patient_id == patient.id,
+    ).first()
+    if not exists:
+        db.add(models.DoctorPatient(doctor_id=doctor.id, patient_id=patient.id))
+    db.commit()
+    return _linked_patient_dict(patient)
+
+@app.post("/doctor/patients/{patient_id}/open", response_model=schemas.DoctorSessionResponse)
+def doctor_open_patient(
+    patient_id: int,
+    db: Session = Depends(get_db),
+    doctor: models.Doctor = Depends(get_current_doctor_account),
+):
+    link = db.query(models.DoctorPatient).filter(
+        models.DoctorPatient.doctor_id == doctor.id,
+        models.DoctorPatient.patient_id == patient_id,
+    ).first()
+    patient = db.query(models.Patient).filter(models.Patient.id == patient_id).first()
+    if not link or not patient:
+        raise HTTPException(status_code=403, detail="This patient has not granted you access")
+    return {
+        "session_token": create_doctor_session_token(patient.id, DOCTOR_SESSION_MINUTES),
+        "patient_name": patient.full_name,
+        "expires_in_minutes": DOCTOR_SESSION_MINUTES,
+    }

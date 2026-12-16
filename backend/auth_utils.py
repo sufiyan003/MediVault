@@ -41,7 +41,7 @@ def get_current_patient(credentials: HTTPAuthorizationCredentials = Depends(oaut
     )
     try:
         payload = decode_access_token(token)
-        if payload.get("type") == "doctor_session":
+        if payload.get("type") is not None:
             raise credentials_exception
         patient_id: str = payload.get("sub")
         if patient_id is None:
@@ -77,3 +77,33 @@ def get_current_doctor_session(credentials: HTTPAuthorizationCredentials = Depen
     if patient is None:
         raise credentials_exception
     return patient
+
+DOCTOR_ACCOUNT_HOURS = 8
+
+def create_doctor_account_token(doctor_id: int) -> str:
+    payload = {"sub": str(doctor_id), "type": "doctor_account",
+               "exp": datetime.utcnow() + timedelta(hours=DOCTOR_ACCOUNT_HOURS)}
+    return jwt.encode(payload, SECRET_KEY, algorithm=ALGORITHM)
+
+def create_doctor_session_token(patient_id: int, minutes: int) -> str:
+    payload = {"sub": str(patient_id), "type": "doctor_session",
+               "exp": datetime.utcnow() + timedelta(minutes=minutes)}
+    return jwt.encode(payload, SECRET_KEY, algorithm=ALGORITHM)
+
+def get_current_doctor_account(credentials: HTTPAuthorizationCredentials = Depends(oauth2_scheme), db: Session = Depends(get_db)):
+    from models import Doctor
+    exc = HTTPException(
+        status_code=status.HTTP_401_UNAUTHORIZED,
+        detail="Invalid or expired doctor login",
+        headers={"WWW-Authenticate": "Bearer"},
+    )
+    try:
+        payload = decode_access_token(credentials.credentials)
+        if payload.get("type") != "doctor_account" or payload.get("sub") is None:
+            raise exc
+    except JWTError:
+        raise exc
+    doctor = db.query(Doctor).filter(Doctor.id == int(payload["sub"])).first()
+    if doctor is None:
+        raise exc
+    return doctor
