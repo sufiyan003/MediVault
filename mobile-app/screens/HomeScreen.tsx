@@ -42,6 +42,7 @@ export default function HomeScreen({ navigation }: any) {
     { icon: '📁', title: 'My Reports', subtitle: 'View all uploaded documents', screen: 'MyReports' },
     { icon: '💊', title: 'My Prescriptions', subtitle: 'View prescriptions from your doctors', screen: 'MyPrescriptions' },
     { icon: '👨‍⚕️', title: 'Doctor Access', subtitle: 'Generate a code for your doctor', screen: 'DoctorAccess' },
+    { icon: '🩺', title: 'My Doctors', subtitle: 'See or remove doctors who can view your records', screen: 'MyDoctors' },
   ];
 
   return (

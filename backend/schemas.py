@@ -161,3 +161,8 @@ class LinkedPatient(BaseModel):
     cnic: str
     gender: Optional[str] = None
     date_of_birth: Optional[str] = None
+
+class MyDoctor(BaseModel):
+    link_id: int
+    full_name: str
+    domain: str

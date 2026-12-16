@@ -584,3 +584,29 @@ def doctor_open_patient(
         "patient_name": patient.full_name,
         "expires_in_minutes": DOCTOR_SESSION_MINUTES,
     }
+
+@app.get("/my-doctors", response_model=List[schemas.MyDoctor])
+def list_my_doctors(
+    db: Session = Depends(get_db),
+    current_patient: models.Patient = Depends(get_current_patient),
+):
+    rows = db.query(models.DoctorPatient, models.Doctor).join(
+        models.Doctor, models.Doctor.id == models.DoctorPatient.doctor_id
+    ).filter(models.DoctorPatient.patient_id == current_patient.id).all()
+    return [{"link_id": link.id, "full_name": doc.full_name, "domain": doc.domain} for link, doc in rows]
+
+@app.delete("/my-doctors/{link_id}")
+def revoke_doctor_access(
+    link_id: int,
+    db: Session = Depends(get_db),
+    current_patient: models.Patient = Depends(get_current_patient),
+):
+    link = db.query(models.DoctorPatient).filter(
+        models.DoctorPatient.id == link_id,
+        models.DoctorPatient.patient_id == current_patient.id,
+    ).first()
+    if not link:
+        raise HTTPException(status_code=404, detail="Doctor link not found")
+    db.delete(link)
+    db.commit()
+    return {"message": "Doctor access removed"}
