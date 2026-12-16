@@ -31,6 +31,14 @@ type TrendGroup = {
   data_points: TrendPoint[];
 };
 
+type HealthInsight = {
+  parameter_name: string;
+  observation_level: string;
+  message: string;
+  forecast?: string | null;
+  precaution?: string | null;
+};
+
 type PatientData = {
   patient_name: string;
   cnic: string;
@@ -38,10 +46,18 @@ type PatientData = {
   gender?: string;
   health_logs: HealthLog[];
   health_trends: TrendGroup[];
+  insights?: HealthInsight[];
 };
 
 const LATEST_COLOR = '#0F2A5C';
 const PREVIOUS_COLOR = '#A8C9E8';
+
+const LEVEL_COLORS: Record<string, { bg: string; text: string }> = {
+  Low: { bg: '#E3F2FD', text: '#1565C0' },
+  Normal: { bg: '#E0F7F5', text: '#0E7A73' },
+  High: { bg: '#FFF3E0', text: '#E65100' },
+  Critical: { bg: '#FDECEA', text: '#B71C1C' },
+};
 
 type DotRenderProps = {
   cx?: number;
@@ -199,6 +215,40 @@ export default function PatientViewPage() {
             </p>
           </div>
         </div>
+
+                {/* Clinical Summary */}
+        {data.insights && data.insights.length > 0 && (
+          <div className="bg-white rounded-2xl shadow-[0_4px_20px_rgba(15,42,92,0.06)] p-5 mb-6">
+            <h2 className="text-base font-bold text-[#0F1B2E] mb-4">Clinical Summary</h2>
+            <div className="space-y-3">
+              {data.insights.map((ins) => {
+                const c = LEVEL_COLORS[ins.observation_level] ?? LEVEL_COLORS.Normal;
+                return (
+                  <div key={ins.parameter_name} className="rounded-xl p-4" style={{ backgroundColor: c.bg }}>
+                    <div className="flex items-center justify-between mb-1">
+                      <p className="font-semibold text-sm text-[#0F1B2E]">{ins.parameter_name}</p>
+                      <span className="text-xs font-bold text-white px-3 py-1 rounded-full" style={{ backgroundColor: c.text }}>
+                        {ins.observation_level}
+                      </span>
+                    </div>
+                    <p className="text-sm" style={{ color: c.text }}>{ins.message}</p>
+                    {ins.forecast && (
+                      <p className="text-sm text-[#0F1B2E] mt-2 pl-3 border-l-4 border-[#14B8B0]">
+                        <span className="font-bold text-[#0E7A73] text-xs">PREDICTION </span>{ins.forecast}
+                      </p>
+                    )}
+                    {ins.precaution && (
+                      <p className="text-sm text-[#0F1B2E] mt-2 pl-3 border-l-4 border-[#E65100]">
+                        <span className="font-bold text-[#E65100] text-xs">PRECAUTION </span>{ins.precaution}
+                      </p>
+                    )}
+                  </div>
+                );
+              })}
+            </div>
+            <p className="text-xs italic text-[#A0AAB8] mt-3">Automated trend observations, not a diagnosis.</p>
+          </div>
+        )}
 
         {/* Health Trends */}
         <div className="bg-white rounded-2xl shadow-[0_4px_20px_rgba(15,42,92,0.06)] p-5 mb-6">

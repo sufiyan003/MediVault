@@ -437,6 +437,12 @@ def get_patient_data_for_doctor(
         for name, points in grouped.items()
     ]
 
+    insights = []
+    for g in trends:
+        item = analyze_parameter_trend(g.parameter_name, g.data_points)
+        item["forecast"], item["precaution"] = build_prediction(g.parameter_name, g.data_points, item["observation_level"])
+        insights.append(item)
+
     return {
         "patient_name": patient.full_name,
         "cnic": patient.cnic,
@@ -444,6 +450,7 @@ def get_patient_data_for_doctor(
         "gender": patient.gender,
         "health_logs": logs,
         "health_trends": trends,
+        "insights": insights,
     }
 
 @app.get("/health-insights", response_model=schemas.HealthInsightsResponse)

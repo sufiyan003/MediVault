@@ -97,6 +97,7 @@ class DoctorPatientView(BaseModel):
     gender: Optional[str] = None
     health_logs: List[HealthLogResponse]
     health_trends: List[TrendGroup]
+    insights: List["HealthInsight"] = []
 
 class HealthInsight(BaseModel):
     parameter_name: str
