@@ -166,3 +166,11 @@ class MyDoctor(BaseModel):
     link_id: int
     full_name: str
     domain: str
+
+class ReadingCreate(BaseModel):
+    parameter_name: str = Field(..., min_length=1, max_length=50)
+    extracted_value: str = Field(..., min_length=1, max_length=50)
+    recorded_date: str = Field(..., min_length=10, max_length=10)
+
+class ReadingsCreate(BaseModel):
+    readings: List[ReadingCreate] = Field(..., min_length=1, max_length=5)

@@ -16,6 +16,7 @@ from insight_utils import analyze_parameter_trend, DISCLAIMER
 from prediction_utils import build_prediction
 from report_parser import parse_ocr_text
 from typing import List
+from health_parameters import HEALTH_PARAMETERS
 
 app = FastAPI(title="MediVault API")
 app.add_middleware(
@@ -291,6 +292,9 @@ def list_reports(
     query = db.query(models.MedicalReport).filter(
         models.MedicalReport.patient_id == current_patient.id
     )
+
+    query = query.filter(models.MedicalReport.file_url != "manual")
+
     if category:
         query = query.filter(models.MedicalReport.report_category == category)
     return query.order_by(models.MedicalReport.created_at.desc()).all()
@@ -610,3 +614,43 @@ def revoke_doctor_access(
     db.delete(link)
     db.commit()
     return {"message": "Doctor access removed"}
+
+@app.post("/readings")
+def add_manual_readings(
+    data: schemas.ReadingsCreate,
+    db: Session = Depends(get_db),
+    current_patient: models.Patient = Depends(get_current_patient),
+):
+    units = {p["name"]: p["unit"] for p in HEALTH_PARAMETERS}
+    today_limit = (datetime.now(timezone.utc) + timedelta(days=1)).date()
+    rows = []
+    for r in data.readings:
+        if r.parameter_name not in units:
+            raise HTTPException(status_code=400, detail=f"Unknown parameter: {r.parameter_name}")
+        try:
+            value = float(r.extracted_value)
+        except ValueError:
+            raise HTTPException(status_code=400, detail=f"Invalid value for {r.parameter_name}")
+        if value <= 0 or value > 100000:
+            raise HTTPException(status_code=400, detail=f"Value out of range for {r.parameter_name}")
+        try:
+            d = datetime.strptime(r.recorded_date, "%Y-%m-%d").date()
+        except ValueError:
+            raise HTTPException(status_code=400, detail="Date must be in YYYY-MM-DD format")
+        if d > today_limit:
+            raise HTTPException(status_code=400, detail="Date cannot be in the future")
+        rows.append(models.MedicalReport(
+            patient_id=current_patient.id,
+            file_url="manual",
+            original_filename="Manual entry",
+            ocr_status="processed",
+            extracted_value=r.extracted_value.strip(),
+            extracted_unit=units[r.parameter_name],
+            parameter_name=r.parameter_name,
+            recorded_date=r.recorded_date,
+            is_verified=1,
+            report_category="Manual Entry",
+        ))
+    db.add_all(rows)
+    db.commit()
+    return {"detail": f"Saved {len(rows)} reading(s)"}
