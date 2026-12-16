@@ -111,6 +111,13 @@ export default function LoginPage() {
             <p className="text-xs text-[#A0AAB8] text-center leading-relaxed">
               Access expires 25 minutes after login, in accordance with the patient&apos;s consent.
             </p>
+            <button
+              type="button"
+              onClick={() => router.push('/doctor')}
+              className="w-full mt-4 text-sm font-bold text-[#0F2A5C] hover:underline"
+            >
+              Doctor account login
+            </button>
           </div>
         </div>
       </div>

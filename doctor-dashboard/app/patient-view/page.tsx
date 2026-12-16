@@ -81,10 +81,24 @@ export default function PatientViewPage() {
   const [rxDate, setRxDate] = useState('');
   const [rxSaving, setRxSaving] = useState(false);
 
-  const handleSessionExpired = () => {
-    sessionStorage.clear();
-    alert('Your 25-minute access session has expired.');
+  const endPatientSession = () => {
+  const account = sessionStorage.getItem('doctor_account_token');
+  const name = sessionStorage.getItem('doctor_name');
+  const docDomain = sessionStorage.getItem('doctor_domain');
+  sessionStorage.clear();
+  if (account) {
+    sessionStorage.setItem('doctor_account_token', account);
+    if (name) sessionStorage.setItem('doctor_name', name);
+    if (docDomain) sessionStorage.setItem('doctor_domain', docDomain);
+    router.push('/doctor/patients');
+  } else {
     router.push('/');
+  }
+  };
+
+  const handleSessionExpired = () => {
+    alert('Your 25-minute access session has expired.');
+    endPatientSession();
   };
 
   const fetchPatientData = async (token: string) => {
@@ -95,7 +109,7 @@ export default function PatientViewPage() {
       setData(response.data);
     } catch (err) {
       setError('Session invalid or expired. Please log in again.');
-      setTimeout(() => router.push('/'), 2000);
+      setTimeout(() => endPatientSession(), 2000);
     } finally {
       setLoading(false);
     }
@@ -128,8 +142,7 @@ export default function PatientViewPage() {
   }, []);
 
   const handleLogout = () => {
-    sessionStorage.clear();
-    router.push('/');
+    endPatientSession();
   };
 
   const formatTime = (ms: number) => {
