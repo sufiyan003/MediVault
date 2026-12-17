@@ -10,14 +10,17 @@ import {
 } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import api from '../services/api';
+import { Domain, DOMAIN_LABEL, getDomain, setDomain } from '../services/domain';
 
 const logo = require('../assets/logo.png');
 
 export default function HomeScreen({ navigation }: any) {
   const [patientName, setPatientName] = useState('');
+  const [domain, setDomainState] = useState<Domain>('cardiac');
 
   useEffect(() => {
     fetchProfile();
+    getDomain().then(setDomainState);
   }, []);
 
   const fetchProfile = async () => {
@@ -56,6 +59,26 @@ export default function HomeScreen({ navigation }: any) {
         {patientName ? <Text style={styles.patientName}>{patientName}</Text> : null}
       </View>
 
+      <View style={styles.focusWrap}>
+        <Text style={styles.focusLabel}>My focus</Text>
+        <View style={styles.focusRow}>
+          {(['cardiac', 'gynae'] as Domain[]).map((d) => (
+            <TouchableOpacity
+              key={d}
+              style={[styles.focusChip, domain === d && styles.focusChipActive]}
+              onPress={() => {
+                setDomainState(d);
+                setDomain(d);
+              }}
+            >
+              <Text style={[styles.focusChipText, domain === d && styles.focusChipTextActive]}>
+                {DOMAIN_LABEL[d]}
+              </Text>
+            </TouchableOpacity>
+          ))}
+        </View>
+      </View>
+
       <View style={styles.menuGrid}>
         {menuItems.map((item) => (
           <TouchableOpacity
@@ -84,6 +107,13 @@ export default function HomeScreen({ navigation }: any) {
 }
 
 const styles = StyleSheet.create({
+  focusWrap: { marginBottom: 16 },
+  focusLabel: { fontSize: 12, fontWeight: '800', color: '#5A6B7D', marginBottom: 8, textTransform: 'uppercase', letterSpacing: 0.5 },
+  focusRow: { flexDirection: 'row', gap: 8 },
+  focusChip: { flex: 1, paddingVertical: 10, borderRadius: 14, backgroundColor: '#fff', borderWidth: 1.5, borderColor: '#E2E8F0', alignItems: 'center' },
+  focusChipActive: { backgroundColor: '#0F2A5C', borderColor: '#0F2A5C' },
+  focusChipText: { fontSize: 13, fontWeight: '700', color: '#3A4A5E' },
+  focusChipTextActive: { color: '#fff' },
   container: { flex: 1, backgroundColor: '#F7F9FC' },
   content: { padding: 20, paddingTop: 32, paddingBottom: 40 },
   header: {

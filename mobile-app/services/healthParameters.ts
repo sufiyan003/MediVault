@@ -72,4 +72,16 @@ export const HEALTH_PARAMETERS: HealthParameter[] = [
   { name: 'Vitamin B12', unit: 'pg/mL', category: 'Vitamins' },
   { name: 'Calcium', unit: 'mg/dL', category: 'Vitamins' },
   { name: 'Iron', unit: 'µg/dL', category: 'Vitamins' },
+
+  // Gynaecology / Pregnancy
+  { name: 'Beta-hCG', unit: 'mIU/mL', category: 'Gynae' },
+  { name: 'Fetal Heart Rate', unit: 'bpm', category: 'Gynae' },
+  { name: 'Fundal Height', unit: 'cm', category: 'Gynae' },
+  { name: 'Prolactin', unit: 'ng/mL', category: 'Gynae' },
+  { name: 'FSH', unit: 'mIU/mL', category: 'Gynae' },
+  { name: 'LH', unit: 'mIU/mL', category: 'Gynae' },
+  { name: 'Estradiol', unit: 'pg/mL', category: 'Gynae' },
+  { name: 'Progesterone', unit: 'ng/mL', category: 'Gynae' },
+  { name: 'Ferritin', unit: 'ng/mL', category: 'Gynae' },
+  { name: 'Menstrual Cycle Length', unit: 'days', category: 'Gynae' },
 ];

@@ -30,7 +30,13 @@ REFERENCE_RANGES = {
     "Blood Pressure (Diastolic)": {"low_threshold": 60, "normal_threshold": 80, "critical_threshold": 120},    # mmHg
     "Heart Rate": {"low_threshold": 60, "normal_threshold": 100, "critical_threshold": 130},                   # bpm
     "HDL Cholesterol": {"low_threshold": 40, "normal_threshold": 100, "critical_threshold": 1000},             # mg/dL (low is the concern)
-    "Non-HDL Cholesterol": {"low_threshold": 0, "normal_threshold": 130, "critical_threshold": 220},          # mg/dL          # mg/dL
+    "Non-HDL Cholesterol": {"low_threshold": 0, "normal_threshold": 130, "critical_threshold": 220},
+    "Hemoglobin": {"low_threshold": 11.0, "normal_threshold": 16.0, "critical_threshold": 20.0},              # g/dL
+    "Fetal Heart Rate": {"low_threshold": 110, "normal_threshold": 161, "critical_threshold": 180},           # bpm
+    "TSH": {"low_threshold": 0.4, "normal_threshold": 4.0, "critical_threshold": 10.0},                       # uIU/mL
+    "Vitamin D": {"low_threshold": 20, "normal_threshold": 100, "critical_threshold": 150},                   # ng/mL
+    "BMI": {"low_threshold": 18.5, "normal_threshold": 25, "critical_threshold": 40},                         # kg/m2
+    "Oxygen Saturation (SpO2)": {"low_threshold": 94, "normal_threshold": 101, "critical_threshold": 1000},   # % (low is the concern)          # mg/dL          # mg/dL
 }
 
 

@@ -9,6 +9,8 @@ _GROUP = {
     "Total Cholesterol": "lipid", "LDL Cholesterol": "lipid",
     "Triglycerides": "lipid", "Non-HDL Cholesterol": "lipid",
     "HDL Cholesterol": "hdl", "Heart Rate": "hr",
+    "Hemoglobin": "hb", "Fetal Heart Rate": "fhr", "TSH": "thyroid",
+    "Vitamin D": "vitd", "BMI": "bmi", "Oxygen Saturation (SpO2)": "spo2",
 }
 
 _PRECAUTIONS = {
@@ -17,7 +19,7 @@ _PRECAUTIONS = {
         "Low": "Do not skip meals, keep a quick sugar source handy and note any dizziness or sweating.",
     },
     "bp": {
-        "High": "Reduce salt, avoid smoking, manage stress, walk regularly and measure at the same time each day.",
+        "High": "Reduce salt, avoid smoking, manage stress, walk regularly and measure at the same time each day. If you are pregnant and notice a severe headache, swelling of the face or hands, or blurred vision, seek medical care promptly.",
         "Low": "Drink enough water, stand up slowly and avoid sudden changes in position.",
     },
     "lipid": {
@@ -29,6 +31,27 @@ _PRECAUTIONS = {
     "hr": {
         "High": "Limit caffeine, rest and manage stress. Note if you feel breathless or dizzy.",
         "Low": "Note any dizziness or unusual tiredness and avoid sudden heavy exertion.",
+    },
+    "hb": {
+        "Low": "Include iron-rich foods such as leafy greens, lentils, dates and meat, with a source of vitamin C. Take iron or folic acid only as your doctor has advised, and keep follow-up tests on schedule.",
+    },
+    "fhr": {
+        "Low": "Note any change in your baby's movements. If movements reduce or you feel unwell, contact your doctor or hospital promptly.",
+        "High": "Note any change in your baby's movements. If movements reduce or you feel unwell, contact your doctor or hospital promptly.",
+    },
+    "thyroid": {
+        "Low": "Take any prescribed medicine regularly without skipping doses and repeat the test on the date your doctor gave.",
+        "High": "Take any prescribed medicine regularly without skipping doses and repeat the test on the date your doctor gave.",
+    },
+    "vitd": {
+        "Low": "Get safe morning sunlight, include eggs, fish and fortified foods, and take supplements only as your doctor has advised.",
+    },
+    "bmi": {
+        "High": "Prefer balanced meals with smaller portions, walk daily and track your weight weekly.",
+        "Low": "Eat regular, nutritious meals and keep tracking your weight weekly.",
+    },
+    "spo2": {
+        "Low": "Rest, sit upright and breathe slowly. If you feel breathless or the reading stays low, seek medical attention promptly.",
     },
 }
 

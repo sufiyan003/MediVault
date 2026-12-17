@@ -114,4 +114,27 @@ HEALTH_PARAMETERS = [
      "aliases": ["calcium", "serum calcium", "ca"]},
     {"name": "Iron", "unit": "µg/dL", "category": "Vitamins",
      "aliases": ["iron", "serum iron"]},
+
+     
+    # Gynaecology / Pregnancy
+    {"name": "Beta-hCG", "unit": "mIU/mL", "category": "Gynae",
+     "aliases": ["beta hcg", "beta-hcg", "b-hcg", "hcg"]},
+    {"name": "Fetal Heart Rate", "unit": "bpm", "category": "Gynae",
+     "aliases": ["fetal heart rate", "fetal heart", "fhr"]},
+    {"name": "Fundal Height", "unit": "cm", "category": "Gynae",
+     "aliases": ["fundal height"]},
+    {"name": "Prolactin", "unit": "ng/mL", "category": "Gynae",
+     "aliases": ["prolactin", "prl"]},
+    {"name": "FSH", "unit": "mIU/mL", "category": "Gynae",
+     "aliases": ["fsh", "follicle stimulating hormone"]},
+    {"name": "LH", "unit": "mIU/mL", "category": "Gynae",
+     "aliases": ["lh", "luteinizing hormone"]},
+    {"name": "Estradiol", "unit": "pg/mL", "category": "Gynae",
+     "aliases": ["estradiol", "oestradiol"]},
+    {"name": "Progesterone", "unit": "ng/mL", "category": "Gynae",
+     "aliases": ["progesterone"]},
+    {"name": "Ferritin", "unit": "ng/mL", "category": "Gynae",
+     "aliases": ["ferritin", "serum ferritin"]},
+    {"name": "Menstrual Cycle Length", "unit": "days", "category": "Gynae",
+     "aliases": ["cycle length", "menstrual cycle length"]},
 ]

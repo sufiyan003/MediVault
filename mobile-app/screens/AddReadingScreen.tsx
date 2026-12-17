@@ -1,18 +1,28 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { View, Text, TextInput, TouchableOpacity, ScrollView, StyleSheet, ActivityIndicator, Alert } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
 import api from '../services/api';
 import { HEALTH_PARAMETERS } from '../services/healthParameters';
+import { getDomain } from '../services/domain';
 
 type Option = { key: string; label: string; names: string[]; unit: string };
 
-const QUICK: Option[] = [
+const QUICK_CARDIAC: Option[] = [
   { key: 'bp', label: 'Blood Pressure', names: ['Blood Pressure (Systolic)', 'Blood Pressure (Diastolic)'], unit: 'mmHg' },
   { key: 'fbs', label: 'Fasting Sugar', names: ['Fasting Blood Glucose'], unit: 'mg/dL' },
   { key: 'rbs', label: 'Random Sugar', names: ['Random Blood Glucose'], unit: 'mg/dL' },
   { key: 'hba1c', label: 'HbA1c', names: ['HbA1c'], unit: '%' },
   { key: 'hr', label: 'Heart Rate', names: ['Heart Rate'], unit: 'bpm' },
   { key: 'wt', label: 'Weight', names: ['Weight'], unit: 'kg' },
+];
+
+const QUICK_GYNAE: Option[] = [
+  { key: 'wt', label: 'Weight', names: ['Weight'], unit: 'kg' },
+  { key: 'bp', label: 'Blood Pressure', names: ['Blood Pressure (Systolic)', 'Blood Pressure (Diastolic)'], unit: 'mmHg' },
+  { key: 'hb', label: 'Hemoglobin', names: ['Hemoglobin'], unit: 'g/dL' },
+  { key: 'fbs', label: 'Fasting Sugar', names: ['Fasting Blood Glucose'], unit: 'mg/dL' },
+  { key: 'fhr', label: 'Baby Heart Rate', names: ['Fetal Heart Rate'], unit: 'bpm' },
+  { key: 'fh', label: 'Fundal Height', names: ['Fundal Height'], unit: 'cm' },
 ];
 
 const todayStr = () => {
@@ -24,7 +34,17 @@ const todayStr = () => {
 
 export default function AddReadingScreen() {
   const navigation = useNavigation<any>();
-  const [selected, setSelected] = useState<Option>(QUICK[0]);
+  const [quick, setQuick] = useState<Option[]>(QUICK_CARDIAC);
+  const [selected, setSelected] = useState<Option>(QUICK_CARDIAC[0]);
+
+  useEffect(() => {
+    getDomain().then((d) => {
+      const q = d === 'gynae' ? QUICK_GYNAE : QUICK_CARDIAC;
+      setQuick(q);
+      setSelected(q[0]);
+    });
+  }, []);
+
   const [values, setValues] = useState<string[]>(['', '']);
   const [date, setDate] = useState(todayStr());
   const [showMore, setShowMore] = useState(false);
@@ -84,7 +104,7 @@ export default function AddReadingScreen() {
     <ScrollView style={styles.container} contentContainerStyle={{ padding: 16, paddingBottom: 40 }} keyboardShouldPersistTaps="handled">
       <Text style={styles.sectionLabel}>What did you measure?</Text>
       <View style={styles.chipRow}>
-        {QUICK.map((opt) => (
+        {quick.map((opt) => (
           <TouchableOpacity
             key={opt.key}
             style={[styles.chip, selected.key === opt.key && styles.chipActive]}
