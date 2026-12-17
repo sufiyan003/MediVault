@@ -1,6 +1,6 @@
 from fastapi import FastAPI, Depends, HTTPException, UploadFile, File, Form
 from storage_utils import upload_file_to_storage
-from sqlalchemy import text
+from sqlalchemy import text, func
 from sqlalchemy.orm import Session
 from database import engine, Base, get_db
 import models
@@ -295,6 +295,18 @@ def list_reports(
     )
 
     query = query.filter(models.MedicalReport.file_url != "manual")
+    
+    first_ids = [
+        row[0]
+        for row in db.query(func.min(models.MedicalReport.id))
+        .filter(
+            models.MedicalReport.patient_id == current_patient.id,
+            models.MedicalReport.file_url != "manual",
+        )
+        .group_by(models.MedicalReport.file_url)
+        .all()
+    ]
+    query = query.filter(models.MedicalReport.id.in_(first_ids))
 
     if category:
         query = query.filter(models.MedicalReport.report_category == category)

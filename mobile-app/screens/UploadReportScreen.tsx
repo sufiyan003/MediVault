@@ -41,6 +41,12 @@ export default function UploadReportScreen() {
   const [recordedDate, setRecordedDate] = useState('');
   const [verifying, setVerifying] = useState(false);
   const [verified, setVerified] = useState(false);
+  const [detected, setDetected] = useState<
+    { id: number; parameter_name: string; value: string; unit: string; selected: boolean }[]
+  >([]);
+
+  const updateDetected = (id: number, patch: { value?: string; selected?: boolean }) =>
+    setDetected((prev) => prev.map((d) => (d.id === id ? { ...d, ...patch } : d)));
 
   const pickImage = async () => {
     const permission = await ImagePicker.requestMediaLibraryPermissionsAsync();
@@ -107,6 +113,7 @@ export default function UploadReportScreen() {
     setExtractedUnit('');
     setRecordedDate('');
     setVerified(false);
+    setDetected([]);
     setShowCustomInput(false);
     setSearchQuery('');
     setReportCategory('Lab Report');
@@ -145,23 +152,71 @@ export default function UploadReportScreen() {
       setUploading(false);
     }
   };
-
+  
   const handleProcessOcr = async (id: number) => {
     setProcessingOcr(true);
     try {
       const response = await api.post(`/reports/${id}/process-ocr`);
-      setOcrText(response.data.ocr_raw_text);
+      const rows: any[] = Array.isArray(response.data) ? response.data : [response.data];
+      setOcrText(rows[0]?.ocr_raw_text ?? '');
 
-      if (response.data.parameter_name) {
-        setParameterName(response.data.parameter_name);
-        setSearchQuery(response.data.parameter_name);
-        setExtractedValue(response.data.extracted_value || '');
-        setExtractedUnit(response.data.extracted_unit || '');
-      }
+      const found = rows.filter((r) => r.parameter_name && r.extracted_value);
+      setDetected(
+        found.map((r) => ({
+          id: r.id,
+          parameter_name: r.parameter_name,
+          value: String(r.extracted_value),
+          unit: r.extracted_unit || '',
+          selected: true,
+        }))
+      );
+      const detectedDate = rows.find((r) => r.recorded_date)?.recorded_date;
+      if (detectedDate) setRecordedDate(detectedDate);
     } catch (error: any) {
       Alert.alert('OCR Failed', 'Could not process the document.');
     } finally {
       setProcessingOcr(false);
+    }
+  };
+  
+  const handleVerifyDetected = async () => {
+    const chosen = detected.filter((d) => d.selected);
+    if (chosen.length === 0) {
+      Alert.alert('Nothing selected', 'Select at least one value to save.');
+      return;
+    }
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(recordedDate)) {
+      Alert.alert('Date needed', 'Enter the report date as YYYY-MM-DD.');
+      return;
+    }
+    if (chosen.some((d) => !d.value || isNaN(parseFloat(d.value)))) {
+      Alert.alert('Check values', 'Every selected value must be a number.');
+      return;
+    }
+    setVerifying(true);
+    try {
+      for (const d of chosen) {
+        await api.put(`/reports/${d.id}/verify`, {
+          parameter_name: d.parameter_name,
+          extracted_value: d.value,
+          extracted_unit: d.unit,
+          recorded_date: recordedDate,
+        });
+      }
+      // Remove unselected extra rows (never the original upload row)
+      for (const d of detected.filter((x) => !x.selected && x.id !== reportId)) {
+        try {
+          await api.delete(`/reports/${d.id}`);
+        } catch (e) {
+          // ignore: a leftover unverified row does not affect trends
+        }
+      }
+      setVerified(true);
+      Alert.alert('Saved', `${chosen.length} value(s) added to your health trends.`);
+    } catch (error: any) {
+      Alert.alert('Save failed', error.response?.data?.detail || error.message || 'Something went wrong.');
+    } finally {
+      setVerifying(false);
     }
   };
 
@@ -259,7 +314,53 @@ export default function UploadReportScreen() {
         </View>
       )}
 
-      {reportCategory === 'Lab Report' && ocrText !== null && !verified && (
+            {reportCategory === 'Lab Report' && ocrText !== null && !verified && detected.length > 0 && (
+        <View style={styles.verifyBox}>
+          <Text style={styles.resultTitle}>
+            We found {detected.length} value{detected.length > 1 ? 's' : ''}
+          </Text>
+          <Text style={styles.verifyHint}>
+            Untick anything wrong or not needed and correct any value. Then confirm the report date.
+          </Text>
+
+          {detected.map((d) => (
+            <View key={d.id} style={styles.detectedRow}>
+              <TouchableOpacity
+                onPress={() => updateDetected(d.id, { selected: !d.selected })}
+                style={[styles.checkBox, d.selected && styles.checkBoxOn]}
+              >
+                <Text style={styles.checkMark}>{d.selected ? '✓' : ''}</Text>
+              </TouchableOpacity>
+              <View style={{ flex: 1 }}>
+                <Text style={styles.detectedName}>{d.parameter_name}</Text>
+                <Text style={styles.detectedUnit}>{d.unit}</Text>
+              </View>
+              <TextInput
+                style={[styles.input, styles.detectedInput]}
+                value={d.value}
+                onChangeText={(t) => updateDetected(d.id, { value: t.replace(/[^0-9.]/g, '') })}
+                keyboardType="decimal-pad"
+              />
+            </View>
+          ))}
+
+          <Text style={styles.fieldLabel}>Report date (YYYY-MM-DD)</Text>
+          <TextInput
+            style={styles.input}
+            placeholder="2026-12-16"
+            placeholderTextColor="#A0AAB8"
+            value={recordedDate}
+            onChangeText={setRecordedDate}
+            maxLength={10}
+          />
+
+          <TouchableOpacity style={styles.uploadButton} onPress={handleVerifyDetected} disabled={verifying} activeOpacity={0.85}>
+            {verifying ? <ActivityIndicator color="#fff" /> : <Text style={styles.uploadButtonText}>Confirm & Save</Text>}
+          </TouchableOpacity>
+        </View>
+      )}
+
+      {reportCategory === 'Lab Report' && ocrText !== null && !verified && detected.length === 0 && (
         <View style={styles.verifyBox}>
           <Text style={styles.resultTitle}>Confirm the Health Value</Text>
           <Text style={styles.verifyHint}>
@@ -381,6 +482,13 @@ export default function UploadReportScreen() {
 }
 
 const styles = StyleSheet.create({
+  detectedRow: { flexDirection: 'row', alignItems: 'center', gap: 10, marginBottom: 12 },
+  checkBox: { width: 26, height: 26, borderRadius: 8, borderWidth: 2, borderColor: '#C7D6EA', alignItems: 'center', justifyContent: 'center' },
+  checkBoxOn: { backgroundColor: '#14B8B0', borderColor: '#14B8B0' },
+  checkMark: { color: '#fff', fontWeight: '800', fontSize: 14 },
+  detectedName: { fontSize: 14, fontWeight: '700', color: '#0F1B2E' },
+  detectedUnit: { fontSize: 12, color: '#8792A2', marginTop: 1 },
+  detectedInput: { width: 96, marginBottom: 0, textAlign: 'center' },
   container: { flex: 1, backgroundColor: '#F7F9FC' },
   title: { fontSize: 21, fontWeight: '800', color: '#0F1B2E', marginBottom: 4 },
   subtitle: { fontSize: 14, color: '#5A6B7D', marginBottom: 20 },
