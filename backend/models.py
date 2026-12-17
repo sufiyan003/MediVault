@@ -96,3 +96,11 @@ class DoctorPatient(Base):
     doctor_id = Column(Integer, ForeignKey("doctors.id"), nullable=False, index=True)
     patient_id = Column(Integer, ForeignKey("patients.id"), nullable=False, index=True)
     created_at = Column(DateTime(timezone=True), server_default=func.now())
+
+class PregnancyProfile(Base):
+    __tablename__ = "pregnancy_profiles"
+
+    id = Column(Integer, primary_key=True, index=True)
+    patient_id = Column(Integer, ForeignKey("patients.id"), unique=True, nullable=False, index=True)
+    lmp = Column(String(10), nullable=False)  # last menstrual period, YYYY-MM-DD
+    updated_at = Column(DateTime(timezone=True), server_default=func.now(), onupdate=func.now())

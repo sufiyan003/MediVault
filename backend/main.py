@@ -17,6 +17,7 @@ from prediction_utils import build_prediction
 from report_parser import parse_ocr_text
 from typing import List
 from health_parameters import HEALTH_PARAMETERS
+from typing import Optional
 
 app = FastAPI(title="MediVault API")
 app.add_middleware(
@@ -455,6 +456,9 @@ def get_patient_data_for_doctor(
         "health_logs": logs,
         "health_trends": trends,
         "insights": insights,
+        "pregnancy": _pregnancy_info(
+            db.query(models.PregnancyProfile).filter(models.PregnancyProfile.patient_id == patient.id).first()
+        ),
     }
 
 @app.get("/health-insights", response_model=schemas.HealthInsightsResponse)
@@ -654,3 +658,68 @@ def add_manual_readings(
     db.add_all(rows)
     db.commit()
     return {"detail": f"Saved {len(rows)} reading(s)"}
+
+def _pregnancy_info(profile):
+    if not profile:
+        return None
+    lmp = datetime.strptime(profile.lmp, "%Y-%m-%d").date()
+    today = datetime.now(timezone.utc).date()
+    weeks, days = divmod(max((today - lmp).days, 0), 7)
+    trimester = 1 if weeks < 14 else (2 if weeks < 28 else 3)
+    return {
+        "lmp": profile.lmp,
+        "edd": (lmp + timedelta(days=280)).isoformat(),
+        "weeks": weeks,
+        "days": days,
+        "trimester": trimester,
+    }
+
+@app.get("/pregnancy", response_model=Optional[schemas.PregnancyInfo])
+def get_pregnancy(
+    db: Session = Depends(get_db),
+    current_patient: models.Patient = Depends(get_current_patient),
+):
+    profile = db.query(models.PregnancyProfile).filter(
+        models.PregnancyProfile.patient_id == current_patient.id
+    ).first()
+    return _pregnancy_info(profile)
+
+@app.put("/pregnancy", response_model=schemas.PregnancyInfo)
+def set_pregnancy(
+    data: schemas.PregnancyIn,
+    db: Session = Depends(get_db),
+    current_patient: models.Patient = Depends(get_current_patient),
+):
+    try:
+        lmp = datetime.strptime(data.lmp, "%Y-%m-%d").date()
+    except ValueError:
+        raise HTTPException(status_code=400, detail="Date must be in YYYY-MM-DD format")
+    today = datetime.now(timezone.utc).date()
+    if lmp > today:
+        raise HTTPException(status_code=400, detail="Date cannot be in the future")
+    if (today - lmp).days > 300:
+        raise HTTPException(status_code=400, detail="This date is more than 43 weeks ago. Please check it.")
+    profile = db.query(models.PregnancyProfile).filter(
+        models.PregnancyProfile.patient_id == current_patient.id
+    ).first()
+    if profile:
+        profile.lmp = data.lmp
+    else:
+        profile = models.PregnancyProfile(patient_id=current_patient.id, lmp=data.lmp)
+        db.add(profile)
+    db.commit()
+    db.refresh(profile)
+    return _pregnancy_info(profile)
+
+@app.delete("/pregnancy")
+def delete_pregnancy(
+    db: Session = Depends(get_db),
+    current_patient: models.Patient = Depends(get_current_patient),
+):
+    profile = db.query(models.PregnancyProfile).filter(
+        models.PregnancyProfile.patient_id == current_patient.id
+    ).first()
+    if profile:
+        db.delete(profile)
+        db.commit()
+    return {"detail": "Pregnancy profile removed"}

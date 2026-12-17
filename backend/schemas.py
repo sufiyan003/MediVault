@@ -98,6 +98,7 @@ class DoctorPatientView(BaseModel):
     health_logs: List[HealthLogResponse]
     health_trends: List[TrendGroup]
     insights: List["HealthInsight"] = []
+    pregnancy: Optional["PregnancyInfo"] = None
 
 class HealthInsight(BaseModel):
     parameter_name: str
@@ -174,3 +175,13 @@ class ReadingCreate(BaseModel):
 
 class ReadingsCreate(BaseModel):
     readings: List[ReadingCreate] = Field(..., min_length=1, max_length=5)
+
+class PregnancyIn(BaseModel):
+    lmp: str = Field(..., min_length=10, max_length=10)
+
+class PregnancyInfo(BaseModel):
+    lmp: str
+    edd: str
+    weeks: int
+    days: int
+    trimester: int

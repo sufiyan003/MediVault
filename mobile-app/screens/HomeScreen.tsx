@@ -47,6 +47,9 @@ export default function HomeScreen({ navigation }: any) {
     { icon: '👨‍⚕️', title: 'Doctor Access', subtitle: 'Generate a code for your doctor', screen: 'DoctorAccess' },
     { icon: '🩺', title: 'My Doctors', subtitle: 'See or remove doctors who can view your records', screen: 'MyDoctors' },
     { icon: '➕', title: 'Add Reading', subtitle: 'Log BP, sugar or weight in seconds', screen: 'AddReading' },
+    ...(domain === 'gynae'
+      ? [{ icon: '🤰', title: 'Pregnancy', subtitle: 'Track your weeks and due date', screen: 'Pregnancy' }]
+      : []),
   ];
 
   return (

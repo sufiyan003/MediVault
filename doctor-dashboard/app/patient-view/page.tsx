@@ -39,6 +39,14 @@ type HealthInsight = {
   precaution?: string | null;
 };
 
+type PregnancyInfo = {
+  lmp: string;
+  edd: string;
+  weeks: number;
+  days: number;
+  trimester: number;
+};
+
 type PatientData = {
   patient_name: string;
   cnic: string;
@@ -47,6 +55,7 @@ type PatientData = {
   health_logs: HealthLog[];
   health_trends: TrendGroup[];
   insights?: HealthInsight[];
+  pregnancy?: PregnancyInfo | null;
 };
 
 const LATEST_COLOR = '#0F2A5C';
@@ -228,6 +237,18 @@ export default function PatientViewPage() {
             </p>
           </div>
         </div>
+        
+        {data.pregnancy && (
+          <div className="bg-white rounded-2xl shadow-[0_4px_20px_rgba(15,42,92,0.06)] p-5 mb-6 border-l-4 border-[#14B8B0]">
+            <h2 className="text-base font-bold text-[#0F1B2E] mb-1">Pregnancy</h2>
+            <p className="text-sm font-semibold text-[#0F1B2E]">
+              Week {data.pregnancy.weeks} + {data.pregnancy.days} days | Trimester {data.pregnancy.trimester}
+            </p>
+            <p className="text-sm text-[#5A6B7D]">
+              LMP {data.pregnancy.lmp} | Estimated due date {data.pregnancy.edd}
+            </p>
+          </div>
+        )}
 
                 {/* Clinical Summary */}
         {data.insights && data.insights.length > 0 && (

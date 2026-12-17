@@ -14,6 +14,7 @@ import MyReportsScreen from './screens/MyReportsScreen';
 import MyPrescriptionsScreen from './screens/MyPrescriptionsScreen';
 import MyDoctorsScreen from './screens/MyDoctorsScreen';
 import AddReadingScreen from './screens/AddReadingScreen';
+import PregnancyScreen from './screens/PregnancyScreen';
 
 const Stack = createNativeStackNavigator();
 
@@ -33,6 +34,7 @@ export default function App() {
         <Stack.Screen name="MyPrescriptions" component={MyPrescriptionsScreen} options={{ title: 'My Prescriptions' }} />
         <Stack.Screen name="MyDoctors" component={MyDoctorsScreen} options={{ title: 'My Doctors' }} />
         <Stack.Screen name="AddReading" component={AddReadingScreen} options={{ title: 'Add Reading' }} />
+        <Stack.Screen name="Pregnancy" component={PregnancyScreen} options={{ title: 'Pregnancy' }} />
       </Stack.Navigator>
     </NavigationContainer>
   );
