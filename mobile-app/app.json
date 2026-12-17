@@ -1,17 +1,21 @@
 {
   "expo": {
-    "name": "mobile-app",
+    "name": "MediVault",
     "slug": "mobile-app",
     "version": "1.0.0",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "light",
+    "runtimeVersion": {
+      "policy": "appVersion"
+    },
     "ios": {
       "supportsTablet": true
     },
     "android": {
+      "package": "com.sufiyan.medivault",
       "adaptiveIcon": {
-        "backgroundColor": "#E6F4FE",
+        "backgroundColor": "#FFFFFF",
         "foregroundImage": "./assets/android-icon-foreground.png",
         "backgroundImage": "./assets/android-icon-background.png",
         "monochromeImage": "./assets/android-icon-monochrome.png"
@@ -23,6 +27,15 @@
     },
     "plugins": [
       "@react-native-community/datetimepicker"
-    ]
+    ],
+    "extra": {
+      "eas": {
+        "projectId": "cafb0ecb-09e0-4e27-9d0d-d011ec86f278"
+      }
+    },
+    "owner": "sufiyan003",
+    "updates": {
+      "url": "https://u.expo.dev/cafb0ecb-09e0-4e27-9d0d-d011ec86f278"
+    }
   }
 }
