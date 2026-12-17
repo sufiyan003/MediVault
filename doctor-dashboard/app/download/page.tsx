@@ -1,6 +1,6 @@
 import Image from 'next/image';
 
-// Jab naya APK ya GitHub release ho, sirf ye ek link badlo.
+// When a new APK or release is ready, change only this link.
 const APK_URL =
   'https://expo.dev/accounts/sufiyan003/projects/mobile-app/builds/142e8e69-0efa-4784-b57e-4f32a9b98793';
 
@@ -17,8 +17,8 @@ export default function DownloadPage() {
         </div>
         <h1 className="text-2xl font-bold text-[#0F1B2E]">MediVault</h1>
         <p className="text-sm text-[#5A6B7D] mt-2">
-          Apni health reports aur readings ek jagah rakhein, trends dekhein, aur apne doctor ke saath
-          sirf apni ijazat se share karein.
+          Keep your health reports and readings in one place, track your trends, and share them with
+          your doctor only with your permission.
         </p>
 
         <a
@@ -29,15 +29,15 @@ export default function DownloadPage() {
         </a>
 
         <div className="text-left mt-6 text-sm text-[#0F1B2E] space-y-2">
-          <p className="font-bold">Install kaise karein</p>
-          <p>1. Button dabayen aur Install ya Download chunein.</p>
-          <p>2. Agar phone poochhe, to &quot;Install unknown apps&quot; ki ijazat dein.</p>
-          <p>3. MediVault kholein aur account banayein.</p>
+          <p className="font-bold">How to install</p>
+          <p>1. Tap the button above and choose Install or Download.</p>
+          <p>2. If your phone asks, allow &quot;Install unknown apps&quot; for your browser.</p>
+          <p>3. Open MediVault and create your account.</p>
         </div>
 
         <p className="text-xs text-[#A0AAB8] mt-6">
-          MediVault ek student health-records project hai (UBIT, University of Karachi). Ye medical
-          diagnosis nahi deta. Sirf trends aur general precautions dikhata hai.
+          MediVault is a student health-records project (UBIT, University of Karachi). It does not
+          provide medical diagnosis. It only shows trends and general precautions.
         </p>
       </div>
     </div>
