@@ -34,7 +34,7 @@ Base.metadata.create_all(bind=engine)
 def read_root():
     return {"status": "MediVault backend is running"}
 
-@app.get("/test-db")
+@app.api_route("/test-db", methods=["GET", "HEAD"])
 def test_db():
     with engine.connect() as connection:
         result = connection.execute(text("SELECT 1"))
